@@ -641,12 +641,16 @@ function PickupDotLayer({
       if (ctx === null) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size.x, size.y);
-      ctx.fillStyle = 'rgba(60, 191, 219, 0.65)';
+      // Dark 3px core + bright 1px centre: readable on both the pale parchment and
+      // the dark underground tiles without turning into one solid mass at zoom-out.
       for (const p of points) {
         const cp = map.latLngToContainerPoint(
           map.unproject([p.px, p.py], zoom),
         );
-        ctx.fillRect(cp.x - 1, cp.y - 1, 2, 2);
+        ctx.fillStyle = 'rgba(12, 34, 40, 0.45)';
+        ctx.fillRect(Math.round(cp.x) - 1, Math.round(cp.y) - 1, 3, 3);
+        ctx.fillStyle = 'rgba(126, 226, 245, 0.9)';
+        ctx.fillRect(Math.round(cp.x), Math.round(cp.y), 1, 1);
       }
     };
 

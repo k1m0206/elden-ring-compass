@@ -795,9 +795,9 @@ function MapBody({
       map.setMinZoom(min);
       // The zoom was fitted against the OLD container: once the layout widens the
       // map no longer fills it and the low-zoom tile grid is too small to cover the
-      // viewport (blank strips). Pull back up to "fills the container" unless the
-      // reader already zoomed in past it.
-      if (map.getZoom() < min) map.setZoom(min, { animate: false });
+      // viewport (blank strips). Re-fit — not just re-zoom — so the centre lands in
+      // the right place too, and only when the reader is still at/below that zoom.
+      if (map.getZoom() < min) map.fitBounds(bounds);
     };
     applyMinZoom();
     map.on('resize', applyMinZoom);

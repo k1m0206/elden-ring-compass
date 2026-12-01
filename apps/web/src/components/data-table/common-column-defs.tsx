@@ -1,7 +1,12 @@
 import type { RowData } from '@tanstack/react-table';
 import { Subscribe } from '@tanstack/react-table';
 import { Array as Arr, Option, Predicate, Schema } from 'effect';
-import { CheckIcon, ExternalLinkIcon, XIcon } from 'lucide-react';
+import {
+  CheckIcon,
+  ExternalLinkIcon,
+  MapPinnedIcon,
+  XIcon,
+} from 'lucide-react';
 
 import { DlcTag } from '@/components/misc/dlc-tag';
 import { DLC_SCOPE_LABEL } from '@/lib/dlc';
@@ -10,6 +15,7 @@ import { tNow } from '@/lib/i18n/locale';
 import { wikiPageUrl } from '@/lib/wiki';
 
 import { DataTableColumnHeader } from './data-table-column-header';
+import { MapJumpButton, MapJumpUnavailable } from './map-jump';
 import { PinToggle, PinUnavailable } from './pin-toggle';
 import type {
   DataTableColumnDef,
@@ -94,6 +100,44 @@ export const commonPinColumnDef = <T extends RowData>(
     },
     enableSorting: false,
     enableHiding: false,
+    enableResizing: false,
+    enableColumnFilter: false,
+  });
+
+/**
+ * "Open on the map" column, next to the pin column. Each cell deep-links to the
+ * row's spot on the interactive map (`?focus=…`), which also pins the row and
+ * opens its popup — so a list can take you straight to the place instead of only
+ * toggling a marker you then have to hunt for. `focus` returns `null` for rows
+ * with no extracted position.
+ */
+export const commonMapColumnDef = <T extends RowData>(
+  columnHelper: DataTableColumnHelper<T>,
+  focus: (row: T) => string | null,
+): DataTableColumnDef<T> =>
+  columnHelper.display({
+    id: 'mapJump',
+    size: 56,
+    header: () => (
+      <div className='flex justify-center text-muted-foreground'>
+        <MapPinnedIcon className='size-3.5' />
+        <span className='sr-only'>{tNow('View on the map')}</span>
+      </div>
+    ),
+    cell: ({ row }) => {
+      const target = focus(row.original);
+      return (
+        <div className='flex justify-center'>
+          {target === null ? (
+            <MapJumpUnavailable />
+          ) : (
+            <MapJumpButton focus={target} />
+          )}
+        </div>
+      );
+    },
+    enableSorting: false,
+    enableHiding: true,
     enableResizing: false,
     enableColumnFilter: false,
   });

@@ -11,6 +11,7 @@ import {
   commonAccessorColumnDef,
   renderNameCell,
   commonPinColumnDef,
+  commonMapColumnDef,
   contentColumnDef,
   realmColumnDef,
 } from '../data-table/common-column-defs';
@@ -64,6 +65,10 @@ export function GracesDataTable() {
 const columnHelper = createAppColumnHelper<Grace>();
 const columns: Array<DataTableColumnDef<Grace>> = [
   commonPinColumnDef(columnHelper),
+  // Jump to this grace on the map (pins it, then flies there).
+  commonMapColumnDef(columnHelper, (row) =>
+    row.pixel === undefined ? null : `grace:${row.id}`,
+  ),
   commonAccessorColumnDef(columnHelper, 'id', 'ID', { size: 1 }),
   commonAccessorColumnDef(columnHelper, 'name', 'Name', {
     filterFn: 'includesString',

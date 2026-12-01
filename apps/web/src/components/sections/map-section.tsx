@@ -34,7 +34,7 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   BossPinGlyph,
@@ -61,11 +61,17 @@ import { playerToMasterPixel, REALM_LABEL } from '@/lib/map-affine';
 import { mapManifestAtom, mapTileIndexAtom } from '@/lib/map-tiles';
 import { cn } from '@/lib/utils';
 import { eventsDbView } from '@/lib/vm/events';
-import { bossMapIdByFlag, bossPinByFlag, itemPins } from '@/lib/vm/map-pins';
+import {
+  type BossPin,
+  bossMapIdByFlag,
+  bossPinByFlag,
+  itemPins,
+} from '@/lib/vm/map-pins';
 import { wikiNameForItem } from '@/lib/wiki';
 import { useSelectedSlot } from '@/stores/slot-selection-store';
 
 import {
+  type TableId,
   useRowSelectionControls,
   useTableStateMap,
 } from '../data-table/data-table-store';
@@ -152,8 +158,8 @@ function PinShape({
 /** Search hit: the pin plus where it came from, so picking it can pin it too. */
 type SearchEntry = {
   pin: MapPin;
-  /** `'events'` for a grace/boss row; `''` for an item pin already selected. */
-  tableId: 'events' | '';
+  /** The table whose row must be (or already is) pinned; `''` for pins already on the map. */
+  tableId: TableId | '';
   rowId: string;
 };
 
@@ -765,6 +771,56 @@ function eventPin(e: EventRow): MapPin | null {
   };
 }
 
+/** A bosses-table row (`bossPinByFlag`) → its map pin, with status/enrichment. */
+function bossPinFor(pin: BossPin, defeated: boolean | undefined): MapPin {
+  return {
+    kind: 'boss',
+    name: pin.name,
+    category: 'Boss',
+    description: '',
+    discovered: defeated,
+    ...bossEnrichment(pin.flag, pin.mapId, defeated),
+    master: pin.master,
+    px: pin.px,
+    py: pin.py,
+  };
+}
+
+/** An inventory row's pickup locations → map pins (treasure / drop, ownership, odds). */
+function itemPinsForRow(
+  row: Parameters<typeof wikiNameForItem>[0] & { id: number; quantity: number },
+  placementType: string,
+): MapPin[] {
+  const locations = itemPins(placementType, row.id);
+  const owned = row.quantity > 0;
+  return Arr.map(locations, (p) => ({
+    kind: 'item',
+    name: row.name,
+    wikiName: wikiNameForItem(row) ?? undefined,
+    category:
+      p.source === 'map'
+        ? 'Treasure'
+        : p.approx
+          ? 'Drop · approx. area'
+          : 'Drop',
+    description: '',
+    discovered: owned, // owned → brighter "collected" shade
+    sourceLabel:
+      p.source === 'map'
+        ? 'Treasure'
+        : p.approx
+          ? 'Drop · approx. area'
+          : 'Drop',
+    chancePct: p.chance < 1 ? Math.round(p.chance * 100) : undefined,
+    quantity: row.quantity,
+    locationCount: locations.length,
+    status: owned ? 'Collected' : 'Not collected',
+    master: p.master,
+    px: p.px,
+    py: p.py,
+  }));
+}
+
 function useSelectedPins(): MapPin[] {
   const tableState = useTableStateMap();
   const eventsItems = useScopedEvents();
@@ -793,20 +849,7 @@ function useSelectedPins(): MapPin[] {
         if (tableId === 'bosses') {
           const pin = bossPinByFlag.get(Number(id));
           if (!pin || !inDlcScope(scope, pin.isDlc)) return [];
-          const defeated = defeatedByFlag.get(pin.flag);
-          return [
-            {
-              kind: 'boss',
-              name: pin.name,
-              category: 'Boss',
-              description: '',
-              discovered: defeated,
-              ...bossEnrichment(pin.flag, pin.mapId, defeated),
-              master: pin.master,
-              px: pin.px,
-              py: pin.py,
-            },
-          ];
+          return [bossPinFor(pin, defeatedByFlag.get(pin.flag))];
         }
         // Inventory item → its extracted overworld pickup locations.
         if (tableId === 'regions' || tableId === 'weapons') return [];
@@ -818,34 +861,7 @@ function useSelectedPins(): MapPin[] {
           ),
         );
         if (!row) return [];
-        const locations = itemPins(type, row.id);
-        const owned = row.quantity > 0;
-        return Arr.map(locations, (p) => ({
-          kind: 'item',
-          name: row.name,
-          wikiName: wikiNameForItem(row) ?? undefined,
-          category:
-            p.source === 'map'
-              ? 'Treasure'
-              : p.approx
-                ? 'Drop · approx. area'
-                : 'Drop',
-          description: '',
-          discovered: owned, // owned → brighter "collected" shade
-          sourceLabel:
-            p.source === 'map'
-              ? 'Treasure'
-              : p.approx
-                ? 'Drop · approx. area'
-                : 'Drop',
-          chancePct: p.chance < 1 ? Math.round(p.chance * 100) : undefined,
-          quantity: row.quantity,
-          locationCount: locations.length,
-          status: owned ? 'Collected' : 'Not collected',
-          master: p.master,
-          px: p.px,
-          py: p.py,
-        }));
+        return itemPinsForRow(row, type);
       });
     });
   }, [tableState, eventsItems, allTables, scope]);
@@ -918,7 +934,20 @@ const byPinCountDesc = Order.flip(
   Order.mapInput(Order.Number, ([, count]: readonly [string, number]) => count),
 );
 
-export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
+export function MapSection({
+  embedded = false,
+  focus,
+  onFocusConsumed,
+}: {
+  embedded?: boolean;
+  /**
+   * Deep link from a table / quest step (`?focus=event:<flag>` or
+   * `?focus=item:<type>:<id>`): pin the row, fly to it, open its popup, then ask
+   * the route to drop the param (`onFocusConsumed`).
+   */
+  focus?: string | undefined;
+  onFocusConsumed?: (() => void) | undefined;
+} = {}) {
   const t = useT();
   const mounted = useHydrated();
   const manifestResult = useAtomValue(mapManifestAtom);
@@ -965,6 +994,8 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
   const isMobile = useIsMobile();
 
   const pins = useSelectedPins();
+  // Inventory rows, for resolving an `item:` deep link to its name + ownership.
+  const allTables = useInventoryTables();
   const playerPin = usePlayerPin();
   const bloodstainPin = useBloodstainPin();
   const slotConnected = !!useSelectedSlot();
@@ -1104,8 +1135,8 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
    */
   const jumpToPin = (entry: SearchEntry) => {
     const { pin, tableId, rowId } = entry;
-    if (tableId === 'events') {
-      setRowSelection('events')((prev) => ({ ...prev, [rowId]: true }));
+    if (tableId !== '') {
+      setRowSelection(tableId)((prev) => ({ ...prev, [rowId]: true }));
     }
     setLayers((l) => ({ ...l, [pinLayer(pin.category)]: true }));
     if (onlyUnfinished && pin.discovered !== false) setOnlyUnfinished(false);
@@ -1113,6 +1144,90 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
     setFocusPin(pin);
     setFocusToken((n) => n + 1);
   };
+
+  /**
+   * Resolve a `?focus=` deep link (written by the tables' / quest steps' "view on
+   * the map" buttons) to a pin plus the row that has to be pinned with it.
+   * Returns `null` while the data is still loading — the effect below retries on
+   * the next render.
+   */
+  const resolveFocus = (raw: string): SearchEntry | null => {
+    const parts = Str.split(':')(raw);
+    const head = parts[0] ?? '';
+    // Grace flags and boss defeat flags are different flag spaces that can share
+    // a numeric id, so the link names which one it means.
+    if (head === 'grace' || head === 'boss') {
+      const flag = Number(parts[1]);
+      if (!Number.isFinite(flag)) return null;
+      const type = head;
+      // A grace or an events-table boss: its row id IS the event flag.
+      const ev = Option.getOrUndefined(
+        Arr.findFirst(eventsItems, (e) => e.id === flag && e.type === type),
+      );
+      if (ev) {
+        const pin = eventPin(ev);
+        return pin === null
+          ? null
+          : {
+              pin,
+              tableId: type === 'grace' ? 'events' : 'bosses',
+              rowId: String(flag),
+            };
+      }
+      if (type !== 'boss') return null;
+      // Bosses outside the events view (dungeon-only rows) still have a position.
+      const bossPin = bossPinByFlag.get(flag);
+      if (!bossPin) return null;
+      return {
+        pin: bossPinFor(bossPin, undefined),
+        tableId: 'bosses',
+        rowId: String(flag),
+      };
+    }
+    if (head === 'item') {
+      const placementType = parts[1] ?? '';
+      const itemId = Number(parts[2]);
+      if (placementType === '' || !Number.isFinite(itemId)) return null;
+      // Find which inventory table owns this (placement type, id) pair, so the
+      // pin gets its name/ownership from the real row.
+      const owner = Option.getOrUndefined(
+        Arr.findFirst(
+          Rec.toEntries(TABLE_PLACEMENT_TYPE),
+          ([id, type]) =>
+            type === placementType &&
+            Arr.some(allTables[id].items, (r) => r.id === itemId),
+        ),
+      );
+      if (owner === undefined) return null;
+      const [tableId] = owner;
+      const row = Option.getOrUndefined(
+        Arr.findFirst(allTables[tableId].items, (r) => r.id === itemId),
+      );
+      if (!row) return null;
+      const first = itemPinsForRow(row, placementType)[0];
+      if (first === undefined) return null;
+      return { pin: first, tableId, rowId: String(itemId) };
+    }
+    return null;
+  };
+
+  // Deep link: wait for the manifest (markers can't exist before it) and for the
+  // row data, then jump once per param and let the route drop `?focus=`.
+  const consumedFocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (focus === undefined || focus === '') return;
+    if (manifest === null || manifest === undefined) return;
+    if (consumedFocus.current === focus) return;
+    const entry = resolveFocus(focus);
+    if (entry === null) return;
+    consumedFocus.current = focus;
+    // Deferred to a microtask: pinning + flying also mutate table/map state,
+    // and doing that synchronously in the effect cascades renders.
+    queueMicrotask(() => {
+      jumpToPin(entry);
+      onFocusConsumed?.();
+    });
+  });
 
   return (
     <div className={embedded ? undefined : 'p-4 sm:px-8 md:px-24 lg:px-32'}>

@@ -487,21 +487,40 @@ function MarkerLayer({
   // tables) and would only draw on top of each other, so keep the first.
   const unique = [...new Map(Arr.map(pins, (p) => [pinKey(p), p])).values()];
 
-  // Jump to the pin the search box picked: recenter at a readable zoom and open
-  // its popup, so the pick lands on the exact spot instead of "somewhere near".
+  // Jump to the pin the search box / a deep link picked: recenter at a readable
+  // zoom and open its popup, so the pick lands on the exact spot instead of
+  // "somewhere near". A deep link fires right after the map mounts, where a view
+  // reset discards a popup opened in the same tick — so it is re-opened once the
+  // view settles.
   const lastFocus = useRef(0);
-  useEffect(() => {
+  const focusOn = (target: LeafletMarker) => {
     if (focusToken === undefined || focusToken === 0) return;
     if (lastFocus.current === focusToken) return;
+    // A just-registered marker is not on the map yet (react-leaflet attaches
+    // layers in an effect) and Leaflet ignores openPopup before that.
+    if (!map.hasLayer(target)) return;
     lastFocus.current = focusToken;
+    const recenter = () => {
+      map.setView(target.getLatLng(), Math.max(map.getZoom(), zoom - 0.5), {
+        animate: false,
+      });
+      target.openPopup();
+    };
+    recenter();
+    // `MapBody` fits the whole realm once per map instance, which runs after this
+    // (a deep link lands while the map is still mounting) and would zoom us back
+    // out — so re-apply once that move settles.
+    map.once('moveend', recenter);
+  };
+
+  // Covers a focus request whose marker was already mounted (search picks, or a
+  // `?focus=` link arriving after the map); a marker that shows up later is
+  // handled by its ref callback below.
+  useEffect(() => {
     if (!focusPin) return;
     const target = markers.current.get(pinKey(focusPin));
-    if (!target) return;
-    map.setView(target.getLatLng(), Math.max(map.getZoom(), zoom - 0.5), {
-      animate: true,
-    });
-    target.openPopup();
-  }, [focusToken, focusPin, map, zoom]);
+    if (target) focusOn(target);
+  });
 
   return (
     <>
@@ -509,7 +528,15 @@ function MarkerLayer({
         <Marker
           key={pinKey(pin)}
           ref={(instance) => {
-            if (instance) markers.current.set(pinKey(pin), instance);
+            if (!instance) return;
+            markers.current.set(pinKey(pin), instance);
+            if (focusPin && pinKey(focusPin) === pinKey(pin)) {
+              // Deferred a microtask: the layer is attached in this commit's
+              // effects, which run after the ref callback.
+              queueMicrotask(() => {
+                focusOn(instance);
+              });
+            }
           }}
           position={map.unproject([pin.px, pin.py], zoom)}
           icon={pinIcon(pin.kind, pin.discovered)}

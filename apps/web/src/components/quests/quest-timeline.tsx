@@ -39,6 +39,7 @@ import {
 } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
 
+import { MapJumpButton } from '../data-table/map-jump';
 import { StepRewardChips } from './quest-rewards';
 import { StepStateIcon } from './quest-status';
 
@@ -192,6 +193,9 @@ function StepRow({ step, ctx }: { step: Step; ctx: TimelineContext }) {
             <MapPinIcon className='size-3 shrink-0' />
             {where}
             {step.reload === true && t(' · then rest at a grace')}
+            {step.where?.grace !== undefined && (
+              <MapJumpButton focus={`grace:${step.where.grace}`} />
+            )}
           </span>
         )}
         {!done && Option.isSome(deadline) && (

@@ -23,6 +23,7 @@ import {
   commonAccessorColumnDef,
   renderNameCell,
   commonPinColumnDef,
+  commonMapColumnDef,
   commonWikiColumnDef,
   contentColumnDef,
   multiValueColumnDef,
@@ -54,6 +55,7 @@ import {
   type CATALOG,
   type ItemStatus,
   OWNED_STATUSES,
+  TABLE_PLACEMENT_TYPE,
   useInventoryTables,
   type WithOwnership,
   type InventoryTableType,
@@ -413,9 +415,20 @@ const effectsText = (effects: readonly Effect[]) =>
     '\n',
   );
 
+/**
+ * `?focus=` deep link for an inventory row: its first pickup location on the map.
+ * Rows without an extracted location get `null` (button renders as a muted dash).
+ */
+const itemFocus =
+  (placementType: string) =>
+  (row: { id: number; locationCount: number }): string | null =>
+    row.locationCount > 0 ? `item:${placementType}:${row.id}` : null;
+
 /** id / icon / name / quantity / rarity / has-coords — shared by every inventory table. */
 function defaultColumns<T extends BaseRow>(
   columnHelperT: DataTableColumnHelper<T>,
+  /** `?focus=` value for a row, or `null` when it has no pickup location. */
+  focusFor: (row: BaseRow) => string | null = () => null,
 ): Array<DataTableColumnDef<T>> {
   const columnHelper =
     // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- TanStack ColumnHelper is invariant in its row type; we reuse one helper across the shared BaseRow shape
@@ -423,6 +436,7 @@ function defaultColumns<T extends BaseRow>(
   // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- columns built against BaseRow are structurally valid for the caller's narrower T (the `as unknown as` closing this array)
   return [
     commonPinColumnDef(columnHelper),
+    commonMapColumnDef(columnHelper, focusFor),
     commonAccessorColumnDef(columnHelper, 'id', 'ID', { size: 1 }),
     columnHelper.display({
       id: 'icon',
@@ -488,7 +502,7 @@ function defaultColumns<T extends BaseRow>(
 const armamentColumns = (() => {
   const h = createAppColumnHelper<Row<'armaments'>>();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE.armaments)),
     commonAccessorColumnDef(h, 'category', 'Category'),
     commonAccessorColumnDef(h, 'affinity', 'Affinity'),
     commonAccessorColumnDef(h, 'allowAshOfWar', 'Allow AOW'),
@@ -509,7 +523,7 @@ const armamentColumns = (() => {
 const ammoColumns = (() => {
   const h = createAppColumnHelper<Row<'ammo'>>();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE.ammo)),
     commonAccessorColumnDef(h, 'category', 'Category'),
     commonAccessorColumnDef(h, (row) => effectsText(row.effects), 'Effects'),
   ];
@@ -518,7 +532,7 @@ const ammoColumns = (() => {
 const armorColumns = (() => {
   const h = createAppColumnHelper<Row<'armor'>>();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE.armor)),
     commonAccessorColumnDef(h, 'category', 'Category'),
     commonAccessorColumnDef(h, 'weight', 'Weight'),
     commonAccessorColumnDef(h, (row) => effectsText(row.effects), 'Effects'),
@@ -528,7 +542,7 @@ const armorColumns = (() => {
 const talismanColumns = (() => {
   const h = createAppColumnHelper<Row<'talismans'>>();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE.talismans)),
     commonAccessorColumnDef(h, 'weight', 'Weight'),
     commonAccessorColumnDef(h, (row) => effectsText(row.effects), 'Effects'),
     commonAccessorColumnDef(
@@ -542,7 +556,7 @@ const talismanColumns = (() => {
 const ashesColumns = (() => {
   const h = createAppColumnHelper<Row<'ashes'>>();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE.ashes)),
     commonAccessorColumnDef(
       h,
       (row) => Arr.join(row.armamentCategories, ', '),
@@ -555,7 +569,7 @@ const ashesColumns = (() => {
 const spellColumns = (() => {
   const h = createAppColumnHelper<Row<'spells'>>();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE.spells)),
     // Sorcery vs Incantation — the Spells tab unions both, so surface which is which.
     commonAccessorColumnDef(h, 'category', 'Category'),
     commonAccessorColumnDef(h, 'fpCost', 'FP Cost'),
@@ -568,7 +582,7 @@ const spellColumns = (() => {
 const spiritColumns = (() => {
   const h = createAppColumnHelper<Row<'spirits'>>();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE.spirits)),
     commonAccessorColumnDef(h, 'hpCost', 'HP Cost'),
     commonAccessorColumnDef(h, 'fpCost', 'FP Cost'),
     commonAccessorColumnDef(h, 'upgradeMaterial', 'Upgrade Material'),
@@ -578,26 +592,26 @@ const spiritColumns = (() => {
   ];
 })();
 
-const goodsColumns = (() => {
+const goodsColumns = (table: InventoryTableType) => {
   const h = createAppColumnHelper<BaseRow & { maxHeld: number }>();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE[table])),
     commonAccessorColumnDef(h, 'maxHeld', 'Max Held'),
   ];
-})();
+};
 
 // Tools / Key Items each union several dataset categories — add a Category column so the
 // sub-types (Cookbook, Crystal Tear, Remembrance, Great Rune, …) stay distinguishable.
-const mixedGoodsColumns = (() => {
+const mixedGoodsColumns = (table: InventoryTableType) => {
   const h = createAppColumnHelper<
     BaseRow & { category: string; maxHeld: number }
   >();
   return [
-    ...defaultColumns(h),
+    ...defaultColumns(h, itemFocus(TABLE_PLACEMENT_TYPE[table])),
     commonAccessorColumnDef(h, 'category', 'Category'),
     commonAccessorColumnDef(h, 'maxHeld', 'Max Held'),
   ];
-})();
+};
 
 // Columns per category. Labels/slugs/order live in `@/lib/inventory-tables`
 // (shared with the sidebar nav + the route); this map only owns the columns.
@@ -610,10 +624,10 @@ const tables: Record<InventoryTableType, Array<DataTableColumnDef<any>>> = {
   ashes: ashesColumns,
   spells: spellColumns,
   spirits: spiritColumns,
-  tools: mixedGoodsColumns,
-  craftingMaterials: goodsColumns,
-  upgradeMaterials: goodsColumns,
-  keyItems: mixedGoodsColumns,
-  infoItems: goodsColumns,
-  gestures: goodsColumns,
+  tools: mixedGoodsColumns('tools'),
+  craftingMaterials: goodsColumns('craftingMaterials'),
+  upgradeMaterials: goodsColumns('upgradeMaterials'),
+  keyItems: mixedGoodsColumns('keyItems'),
+  infoItems: goodsColumns('infoItems'),
+  gestures: goodsColumns('gestures'),
 };

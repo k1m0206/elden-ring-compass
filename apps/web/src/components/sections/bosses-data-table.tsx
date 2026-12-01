@@ -21,6 +21,7 @@ import {
   commonAccessorColumnDef,
   renderNameCell,
   commonPinColumnDef,
+  commonMapColumnDef,
   commonWikiColumnDef,
   contentColumnDef,
   realmColumnDef,
@@ -149,6 +150,10 @@ export function BossesDataTable() {
     const helper = createAppColumnHelper<BossRow>();
     const cols: Array<DataTableColumnDef<BossRow>> = [
       commonPinColumnDef(helper),
+      // Jump to this boss on the map (pins it, then flies there).
+      commonMapColumnDef(helper, (row) =>
+        row.pixel === undefined ? null : `boss:${row.id}`,
+      ),
       commonAccessorColumnDef(helper, 'name', 'Name', {
         filterFn: 'includesString',
         cell: renderNameCell,

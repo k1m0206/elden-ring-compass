@@ -77,7 +77,7 @@ export function StoryBossSection() {
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <Legend connected />
           <span className='font-mono text-[13px] text-muted-foreground'>
-            {killed} / {total} felled ({pct(killed, total)}%)
+            {killed} / {total} {t('felled')} ({pct(killed, total)}%)
           </span>
         </div>
       ) : (
@@ -217,7 +217,7 @@ function Legend({ connected }: { connected?: boolean }) {
           </span>
           <span className='flex items-center gap-1.5'>
             <span className='size-2.5 rounded-sm bg-muted-foreground' />{' '}
-            Incomplete
+            {t('Incomplete')}
           </span>
         </>
       )}

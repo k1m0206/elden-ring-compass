@@ -390,6 +390,8 @@ export const ZH: Readonly<Record<string, string>> = {
   'These overlap — Godrick, for instance, is a Demigod, a Shardbearer and a Legend at once. The smaller Field and Dungeon bosses fill out the full table below.':
     '这些分类会重叠——例如葛瑞克同时是半神、碎片君王与传说。更小型的野外首领与地牢首领则列在下方完整表格中。',
   'major bosses': '个主要首领',
+  felled: '已击败',
+  Incomplete: '未击败',
   'every Demigod, Shardbearer and Legend, ordered from Limgrave to the Erdtree (and into the DLC)':
     '全部半神、碎片君王与传说首领，按宁姆格福到黄金树的顺序排列（含 DLC）',
 };

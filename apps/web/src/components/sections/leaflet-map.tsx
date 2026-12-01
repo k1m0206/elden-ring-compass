@@ -222,57 +222,72 @@ function categoryColor(kind: string, discovered?: boolean): string {
   return PIN_COLOR.default;
 }
 
-/** Shape geometry per kind: the SVG path plus the icon box and its anchor. */
+/** Shape geometry per kind: outline path, detail layer, icon box and anchor. */
 const PIN_SHAPE: Record<
   PinKindShown,
-  { size: number; anchor: [number, number]; body: (color: string) => string }
+  {
+    size: number;
+    anchor: [number, number];
+    /** One closed outline — drawn twice (dark hairline, then the white edge). */
+    outline: string;
+    /** Inner marks (flame, eye sockets, gem) painted on top. */
+    detail: string;
+  }
 > = {
   // Teardrop with a white flame — the game's own Site-of-Grace silhouette.
   grace: {
     size: 24,
     anchor: [12, 22],
-    body: (color) =>
-      `<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
-      `<path d="M12 5.4c1.6 2.1 2.7 3 2.7 4.6a2.7 2.7 0 1 1-5.4 0c0-1.6 1.1-2.5 2.7-4.6Z" fill="#fff" stroke="none"/>`,
+    outline: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z',
+    detail:
+      '<path d="M12 5.4c1.6 2.1 2.7 3 2.7 4.6a2.7 2.7 0 1 1-5.4 0c0-1.6 1.1-2.5 2.7-4.6Z" fill="#fff"/>',
   },
   // Skull — bosses read as a distinct silhouette even at a glance.
   boss: {
     size: 24,
     anchor: [12, 21],
-    body: (color) =>
-      `<path d="M12 2.8a7.4 7.4 0 0 0-7.4 7.4v3.1c0 1 .5 1.9 1.3 2.4l1.9 1.2c.4.3.7.8.7 1.3v2.1h7v-2.1c0-.5.3-1 .7-1.3l1.9-1.2c.8-.5 1.3-1.4 1.3-2.4V10.2A7.4 7.4 0 0 0 12 2.8Z" fill="${color}" stroke="#fff" stroke-width="1.4"/>` +
-      `<circle cx="9.1" cy="10.3" r="1.9" fill="#15100c" stroke="none"/>` +
-      `<circle cx="14.9" cy="10.3" r="1.9" fill="#15100c" stroke="none"/>` +
-      `<path d="M10.6 14.6h2.8l-.5 2.2h-1.8z" fill="#15100c" stroke="none"/>`,
+    outline:
+      'M12 2.8a7.4 7.4 0 0 0-7.4 7.4v3.1c0 1 .5 1.9 1.3 2.4l1.9 1.2c.4.3.7.8.7 1.3v2.1h7v-2.1c0-.5.3-1 .7-1.3l1.9-1.2c.8-.5 1.3-1.4 1.3-2.4V10.2A7.4 7.4 0 0 0 12 2.8Z',
+    detail:
+      '<circle cx="9.1" cy="10.3" r="1.9" fill="#15100c"/>' +
+      '<circle cx="14.9" cy="10.3" r="1.9" fill="#15100c"/>' +
+      '<path d="M10.6 14.6h2.8l-.5 2.2h-1.8z" fill="#15100c"/>',
   },
   // Diamond — pickups. Centred on the point (no stem), so it never hides the spot.
   item: {
     size: 19,
     anchor: [9.5, 9.5],
-    body: (color) =>
-      `<path d="M12 2.4 21.6 12 12 21.6 2.4 12Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
-      `<circle cx="12" cy="12" r="2.3" fill="#fff" stroke="none"/>`,
+    outline: 'M12 2.4 21.6 12 12 21.6 2.4 12Z',
+    detail: '<circle cx="12" cy="12" r="2.3" fill="#fff"/>',
   },
   // Anything we don't classify yet — the old neutral teardrop.
   other: {
     size: 22,
     anchor: [11, 20],
-    body: (color) =>
-      `<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
-      `<circle cx="12" cy="10" r="2.6" fill="#fff" stroke="none"/>`,
+    outline: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z',
+    detail: '<circle cx="12" cy="10" r="2.6" fill="#fff"/>',
   },
 };
 
-// One divIcon per (shape, colour), cached and shared across markers.
+// One divIcon per (shape, colour, state), cached and shared across markers.
 const pinIconCache = new Map<string, ReturnType<typeof divIcon>>();
 function pinIcon(kind: string, discovered?: boolean) {
   const shape = pinKindOf(kind);
   const color = categoryColor(kind, discovered);
-  const cacheKey = `${shape}:${color}`;
+  // Pending pins are drawn slightly transparent so the finished ones read first.
+  const dim = discovered === false;
+  const cacheKey = `${shape}:${color}:${dim ? 'off' : 'on'}`;
   const cached = pinIconCache.get(cacheKey);
   if (cached) return cached;
   const spec = PIN_SHAPE[shape];
-  const html = `<svg width="${spec.size}" height="${spec.size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))">${spec.body(color)}</svg>`;
+  // Two passes over the same outline: a dark hairline keeps the white ring
+  // readable on bright fills (a discovered grace is nearly white on gold), and
+  // the white ring keeps the dark "not yet" fills off the parchment map.
+  const html =
+    `<svg width="${spec.size}" height="${spec.size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));opacity:${dim ? '0.8' : '1'}">` +
+    `<path d="${spec.outline}" fill="${color}" stroke="#15100c" stroke-opacity="0.5" stroke-width="3.4" stroke-linejoin="round"/>` +
+    `<path d="${spec.outline}" fill="${color}" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>` +
+    `${spec.detail}</svg>`;
   const ic = divIcon({
     className: '',
     html,

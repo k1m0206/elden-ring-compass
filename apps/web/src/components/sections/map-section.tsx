@@ -17,25 +17,30 @@ import * as AsyncResult from 'effect/reactivity/AsyncResult';
  * SSR. The manifest (tile geometry + map list) comes from `mapManifestAtom` (lib/map-tiles.ts).
  *
  * This component owns the non-map UI — the floating control overlays (map
- * switcher, layer toggles, quick-select presets, locate button, legend) — and
- * computes the selected markers from the shared data-table selection
+ * switcher, search, layer toggles, quick-select presets, locate button, legend) —
+ * and computes the selected markers from the shared data-table selection
  * (effect-atom). The overlays are absolutely-positioned SIBLINGS of the Leaflet
  * container, not children, so their pointer/wheel events never reach Leaflet's
  * drag/zoom handlers.
  */
 import {
   ChevronDownIcon,
+  EyeIcon,
   LayersIcon,
   LocateFixedIcon,
-  MapPinIcon,
-  PackageIcon,
+  Maximize2Icon,
   PackageSearchIcon,
-  SkullIcon,
+  SearchIcon,
   Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 
-import { MapPinGlyph } from '@/components/icons/map-pin-glyph';
+import {
+  BossPinGlyph,
+  ItemPinGlyph,
+  MapPinGlyph,
+} from '@/components/icons/map-pin-glyph';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
   BADGE_LABEL,
@@ -45,6 +50,7 @@ import {
 } from '@/lib/boss-meta';
 import { type DlcScope, inDlcScope } from '@/lib/dlc';
 import { useDlcScope } from '@/lib/dlc-scope';
+import { gameName } from '@/lib/i18n/game-text';
 import { useT } from '@/lib/i18n/locale';
 import {
   type InventoryTableType,
@@ -99,42 +105,233 @@ function pinLayer(category: string): LayerKey {
   return 'items';
 }
 
+/** Legend / control colours — same values as the Leaflet marker colours. */
+const KIND_COLOR = {
+  grace: '#ecbd4a',
+  boss: '#e24a4a',
+  item: '#3cbfdb',
+} as const;
+
+/** Search-result type tag (singular layer name per pin kind). */
+const KIND_LABEL: Record<string, string> = {
+  grace: 'Graces',
+  boss: 'Bosses',
+  item: 'Items',
+};
+
 const LAYER_META = [
-  { key: 'graces', label: 'Graces', icon: MapPinIcon, color: '#ecbd4a' },
-  { key: 'bosses', label: 'Bosses', icon: SkullIcon, color: '#e24a4a' },
-  { key: 'items', label: 'Items', icon: PackageIcon, color: '#3cbfdb' },
+  { key: 'graces', label: 'Graces', kind: 'grace', color: KIND_COLOR.grace },
+  { key: 'bosses', label: 'Bosses', kind: 'boss', color: KIND_COLOR.boss },
+  { key: 'items', label: 'Items', kind: 'item', color: KIND_COLOR.item },
 ] as const;
+
+/**
+ * One shape per pin kind, matching the markers drawn on the map itself
+ * (`pinIcon` in `leaflet-map.tsx`). Graces are teardrops, bosses skulls, items
+ * diamonds — so the three layers stay distinguishable without relying on colour.
+ */
+function PinShape({
+  kind,
+  filled,
+  className,
+  color,
+}: {
+  kind: string;
+  filled?: boolean;
+  className?: string;
+  color?: string;
+}) {
+  const style = color === undefined ? undefined : { color };
+  if (kind === 'boss')
+    return <BossPinGlyph filled={filled} className={className} style={style} />;
+  if (kind === 'item')
+    return <ItemPinGlyph filled={filled} className={className} style={style} />;
+  return <MapPinGlyph filled={filled} className={className} style={style} />;
+}
+
+/** Search hit: the pin plus where it came from, so picking it can pin it too. */
+type SearchEntry = {
+  pin: MapPin;
+  /** `'events'` for a grace/boss row; `''` for an item pin already selected. */
+  tableId: 'events' | '';
+  rowId: string;
+};
+
+const entryKey = (e: SearchEntry) =>
+  `${e.tableId}:${e.rowId}:${e.pin.master}:${e.pin.px.toString()}:${e.pin.py.toString()}`;
+
+/**
+ * Floating search box over the map. Local (in-memory) matching over every grace
+ * and boss — plus whatever item pins are already selected — by English name,
+ * Chinese name or map area. Picking a hit switches realm if needed, pins it and
+ * flies the map to that exact spot (see `jumpToPin` in `MapSection`).
+ */
+function MapSearch({
+  entries,
+  onPick,
+}: {
+  entries: readonly SearchEntry[];
+  onPick: (entry: SearchEntry) => void;
+}) {
+  const t = useT();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const q = Str.toLowerCase(Str.trim(query));
+
+  const matches = useMemo(() => {
+    if (q === '') return [];
+    const hits = Arr.filter(entries, (e) => {
+      const name = Str.toLowerCase(e.pin.name);
+      const zh = Str.toLowerCase(gameName(e.pin.name));
+      const area = Str.toLowerCase(e.pin.area ?? '');
+      return (
+        Str.includes(q)(name) || Str.includes(q)(zh) || Str.includes(q)(area)
+      );
+    });
+    // One row per pin spot — the events table and a selected item pin can
+    // describe the same point.
+    return Arr.take(
+      [...new Map(Arr.map(hits, (h) => [entryKey(h), h])).values()],
+      8,
+    );
+  }, [entries, q]);
+
+  const pick = (entry: SearchEntry) => {
+    onPick(entry);
+    setOpen(false);
+  };
+
+  return (
+    <div className='pointer-events-auto w-64 max-w-full'>
+      <div
+        className={cn(OVERLAY_PANEL, 'flex items-center gap-1.5 px-2 py-0.5')}
+      >
+        <SearchIcon className='size-4 shrink-0 text-muted-foreground' />
+        <input
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              const first = matches[0];
+              if (first !== undefined) pick(first);
+            } else if (e.key === 'Escape') {
+              setOpen(false);
+              e.currentTarget.blur();
+            }
+          }}
+          placeholder={t('Search a grace, boss or item…')}
+          aria-label={t('Search the map')}
+          className='h-7 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground'
+        />
+        {query !== '' && (
+          <button
+            type='button'
+            aria-label={t('Clear search')}
+            className='shrink-0 text-muted-foreground hover:text-foreground'
+            onClick={() => {
+              setQuery('');
+              setOpen(false);
+            }}
+          >
+            <XIcon className='size-3.5' />
+          </button>
+        )}
+      </div>
+      {open && q !== '' && (
+        <div className={cn(OVERLAY_PANEL, 'mt-1 max-h-64 overflow-y-auto p-1')}>
+          {matches.length === 0 ? (
+            <p className='px-2 py-1.5 text-xs text-muted-foreground'>
+              {t('No matching pins')}
+            </p>
+          ) : (
+            Arr.map(matches, (entry) => (
+              <button
+                key={entryKey(entry)}
+                type='button'
+                className='flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent'
+                onClick={() => pick(entry)}
+              >
+                <PinShape
+                  kind={entry.pin.kind}
+                  filled
+                  className='size-3.5 shrink-0'
+                  color={
+                    KIND_COLOR[entry.pin.kind as keyof typeof KIND_COLOR] ??
+                    '#a89a87'
+                  }
+                />
+                <span className='min-w-0 flex-1 truncate'>
+                  {gameName(entry.pin.name)}
+                </span>
+                <span className='shrink-0 text-[10px] text-muted-foreground'>
+                  {t(KIND_LABEL[entry.pin.kind] ?? 'Items')}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Top-right floating rail: a button row toggling the two right-side panels —
  * "Nearby items" (closed by default; opt-in glance tool) and the map controls
- * (layer visibility, quick-select presets, clear-pins). `defaultControlsOpen`
- * is read once at mount — the rail only mounts after the manifest loads
- * (client-side), by which point `useIsMobile` has settled, so desktop starts
- * with controls open / phones start collapsed without a flash.
+ * (layer visibility + counts + solo, quick-select presets, fit/clear).
+ * `defaultControlsOpen` is read once at mount — the rail only mounts after the
+ * manifest loads (client-side), by which point `useIsMobile` has settled, so
+ * desktop starts with controls open / phones start collapsed without a flash.
  */
 function MapRightRail({
   defaultControlsOpen,
   layers,
   onLayerChange,
+  onSoloLayer,
+  onShowAllLayers,
+  onlyUnfinished,
+  onOnlyUnfinishedChange,
   onQuickSelect,
   onClearPins,
+  onFitAll,
   pinCount,
+  layerCount,
   playerPin,
   slotConnected,
 }: {
   defaultControlsOpen: boolean;
   layers: Record<LayerKey, boolean>;
   onLayerChange: (key: LayerKey, visible: boolean) => void;
+  onSoloLayer: (key: LayerKey) => void;
+  onShowAllLayers: () => void;
+  onlyUnfinished: boolean;
+  onOnlyUnfinishedChange: (on: boolean) => void;
   onQuickSelect: (type: 'grace' | 'boss', on: boolean) => void;
   onClearPins: () => void;
+  onFitAll: () => void;
   pinCount: number;
+  /** Pins available per layer, regardless of the layer switch (shown as a count). */
+  layerCount: Record<LayerKey, number>;
   playerPin: MapPin | null;
   slotConnected: boolean;
 }) {
   const t = useT();
   const [controlsOpen, setControlsOpen] = useState(defaultControlsOpen);
   const [nearbyOpen, setNearbyOpen] = useState(false);
+  // A layer is "soloed" when it's the only one left switched on — the eye
+  // button then reads as active, and pressing another layer's eye re-solos.
+  const soloKey = ((): LayerKey | null => {
+    const on = Arr.filter(
+      ['graces', 'bosses', 'items'] as const,
+      (k) => layers[k],
+    );
+    return on.length === 1 ? (on[0] ?? null) : null;
+  })();
+
   return (
     // Full-height column so the panels can scroll instead of spilling past the
     // map on short viewports; pointer-events pass through everywhere but the
@@ -144,7 +341,9 @@ function MapRightRail({
         <Button
           variant='outline'
           size='icon'
-          aria-label={nearbyOpen ? 'Hide nearby items' : 'Show nearby items'}
+          aria-label={
+            nearbyOpen ? t('Hide nearby items') : t('Show nearby items')
+          }
           aria-expanded={nearbyOpen}
           title={t('Nearby items')}
           className={cn('pointer-events-auto', OVERLAY_BUTTON)}
@@ -155,7 +354,9 @@ function MapRightRail({
         <Button
           variant='outline'
           size='icon'
-          aria-label={controlsOpen ? 'Hide map controls' : 'Show map controls'}
+          aria-label={
+            controlsOpen ? t('Hide map controls') : t('Show map controls')
+          }
           aria-expanded={controlsOpen}
           title={t('Map controls')}
           className={cn('pointer-events-auto', OVERLAY_BUTTON)}
@@ -171,29 +372,66 @@ function MapRightRail({
         <div
           className={cn(
             OVERLAY_PANEL,
-            'pointer-events-auto flex min-h-0 w-60 flex-col gap-3 overflow-y-auto p-3',
+            'pointer-events-auto flex min-h-0 w-64 flex-col gap-3 overflow-y-auto p-3',
           )}
         >
           <div>
             <PanelLabel>{t('Layers')}</PanelLabel>
             <div className='flex flex-col gap-1.5'>
-              {Arr.map(LAYER_META, ({ key, label, icon: Icon, color }) => (
-                <label
+              {Arr.map(LAYER_META, ({ key, label, kind, color }) => (
+                <div
                   key={key}
-                  className='flex cursor-pointer items-center gap-2 text-sm select-none'
+                  className='flex items-center gap-2 text-sm select-none'
                 >
-                  <Icon
-                    style={{ color }}
-                    className={cn('size-4', !layers[key] && 'opacity-40')}
+                  <PinShape
+                    kind={kind}
+                    filled
+                    className={cn(
+                      'size-4 shrink-0',
+                      !layers[key] && 'opacity-40',
+                    )}
+                    color={color}
                   />
-                  {label}
+                  <button
+                    type='button'
+                    title={t('Toggle {layer}', { layer: t(label) })}
+                    className='flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-left'
+                    onClick={() => onLayerChange(key, !layers[key])}
+                  >
+                    <span className='truncate'>{t(label)}</span>
+                    <span className='text-[11px] text-muted-foreground tabular-nums'>
+                      {layerCount[key]}
+                    </span>
+                  </button>
+                  <button
+                    type='button'
+                    title={t('Show only {layer}', { layer: t(label) })}
+                    aria-label={t('Show only {layer}', { layer: t(label) })}
+                    aria-pressed={soloKey === key}
+                    className={cn(
+                      'shrink-0 rounded p-0.5 hover:bg-accent',
+                      soloKey === key
+                        ? 'text-foreground'
+                        : 'text-muted-foreground/60',
+                    )}
+                    onClick={() => onSoloLayer(key)}
+                  >
+                    <EyeIcon className='size-3.5' />
+                  </button>
                   <Switch
-                    className='ml-auto'
+                    className='shrink-0'
                     checked={layers[key]}
                     onCheckedChange={(checked) => onLayerChange(key, checked)}
                   />
-                </label>
+                </div>
               ))}
+              <label className='mt-0.5 flex cursor-pointer items-center gap-2 border-t border-border pt-2 text-xs text-muted-foreground select-none'>
+                <span className='flex-1'>{t('Only unfinished')}</span>
+                <Switch
+                  checked={onlyUnfinished}
+                  onCheckedChange={onOnlyUnfinishedChange}
+                />
+              </label>
             </div>
           </div>
           <div className='border-t border-border pt-2.5'>
@@ -205,7 +443,12 @@ function MapRightRail({
                 className='w-full justify-start font-normal'
                 onClick={() => onQuickSelect('grace', true)}
               >
-                <MapPinIcon className='text-amber-400' />
+                <PinShape
+                  kind='grace'
+                  filled
+                  className='size-3.5'
+                  color={KIND_COLOR.grace}
+                />
                 {t('Discovered Graces')}
               </Button>
               <Button
@@ -214,7 +457,7 @@ function MapRightRail({
                 className='w-full justify-start font-normal'
                 onClick={() => onQuickSelect('grace', false)}
               >
-                <MapPinIcon />
+                <PinShape kind='grace' className='size-3.5' />
                 {t('Undiscovered Graces')}
               </Button>
               <Button
@@ -223,7 +466,12 @@ function MapRightRail({
                 className='w-full justify-start font-normal'
                 onClick={() => onQuickSelect('boss', true)}
               >
-                <SkullIcon />
+                <PinShape
+                  kind='boss'
+                  filled
+                  className='size-3.5'
+                  color={KIND_COLOR.boss}
+                />
                 {t('Completed Bosses')}
               </Button>
               <Button
@@ -232,12 +480,34 @@ function MapRightRail({
                 className='w-full justify-start font-normal'
                 onClick={() => onQuickSelect('boss', false)}
               >
-                <SkullIcon />
+                <PinShape kind='boss' className='size-3.5' />
                 {t('Incomplete Bosses')}
               </Button>
             </div>
           </div>
-          <div className='border-t border-border pt-2'>
+          <div className='flex flex-col gap-0.5 border-t border-border pt-2'>
+            <Button
+              variant='ghost'
+              size='sm'
+              className='w-full justify-start font-normal'
+              onClick={onFitAll}
+            >
+              <Maximize2Icon /> {t('Fit whole map')}
+            </Button>
+            <Button
+              variant='ghost'
+              size='sm'
+              className='w-full justify-start font-normal'
+              disabled={
+                soloKey === null &&
+                layers.graces &&
+                layers.bosses &&
+                layers.items
+              }
+              onClick={onShowAllLayers}
+            >
+              <EyeIcon /> {t('Show all layers')}
+            </Button>
             <Button
               variant='ghost'
               size='sm'
@@ -245,7 +515,8 @@ function MapRightRail({
               disabled={pinCount === 0}
               onClick={onClearPins}
             >
-              <Trash2Icon /> Clear pins{pinCount > 0 ? ` (${pinCount})` : ''}
+              <Trash2Icon /> {t('Clear pins')}
+              {pinCount > 0 ? ` (${pinCount})` : ''}
             </Button>
           </div>
         </div>
@@ -255,9 +526,9 @@ function MapRightRail({
 }
 
 /**
- * Bottom-left floating legend — colored pins matching the map markers, with a
- * brighter "discovered" and a muted "undiscovered" shade per category.
- * Collapses to a small "Legend" pill (the mobile default).
+ * Bottom-left floating legend — the three pin SHAPES (teardrop / skull / diamond)
+ * with a brighter "done" and a muted "not yet" shade each, plus the player dot
+ * and the lost-runes diamond. Collapses to a small pill (the mobile default).
  */
 function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
   const t = useT();
@@ -297,52 +568,43 @@ function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
       </button>
       <div className='flex flex-col gap-1'>
         <span className='flex items-center gap-1'>
-          <MapPinGlyph
-            className='size-3.5'
-            style={{ color: '#ecbd4a' }}
+          <PinShape kind='grace' filled className='size-3.5' color='#ecbd4a' />
+          <PinShape
+            kind='grace'
             filled
-          />
-          <MapPinGlyph
             className='size-3.5'
-            style={{ color: '#8c7a3e' }}
-            filled
+            color='#8c7a3e'
           />{' '}
-          Graces (found / undiscovered)
+          {t('Graces (found / undiscovered)')}
         </span>
         <span className='flex items-center gap-1'>
-          <MapPinGlyph
-            className='size-3.5'
-            style={{ color: '#e24a4a' }}
+          <PinShape kind='boss' filled className='size-3.5' color='#e24a4a' />
+          <PinShape
+            kind='boss'
             filled
-          />
-          <MapPinGlyph
             className='size-3.5'
-            style={{ color: '#8a4040' }}
-            filled
+            color='#8a4040'
           />{' '}
-          Bosses (defeated / remaining)
+          {t('Bosses (defeated / remaining)')}
         </span>
         <span className='flex items-center gap-1'>
-          <MapPinGlyph
-            className='size-3.5'
-            style={{ color: '#3cbfdb' }}
+          <PinShape kind='item' filled className='size-3.5' color='#3cbfdb' />
+          <PinShape
+            kind='item'
             filled
-          />
-          <MapPinGlyph
             className='size-3.5'
-            style={{ color: '#356e7a' }}
-            filled
+            color='#356e7a'
           />{' '}
-          Items (collected / not collected)
+          {t('Items (collected / not collected)')}
         </span>
         <span className='flex items-center gap-1.5'>
           <span className='size-2.5 rounded-full bg-amber-500 ring-2 ring-amber-500/40' />{' '}
-          You are here
+          {t('You are here')}
         </span>
         <span className='flex items-center gap-1.5'>
           <span className='size-2.5 rotate-45 bg-yellow-400 shadow-[0_0_5px_1px_rgba(250,204,21,.7)]' />
           <span className='size-2.5 rotate-45 border border-yellow-400/70' />{' '}
-          Lost runes (active / recovered)
+          {t('Lost runes (active / recovered)')}
         </span>
       </div>
     </div>
@@ -396,6 +658,43 @@ function useScopedEvents() {
   return useMemo(() => eventsDbView(slot, scope), [slot, scope]);
 }
 
+type EventRow = ReturnType<typeof useScopedEvents>[number];
+
+/**
+ * One grace/boss events row → a map pin. Shared by the table selection
+ * (`useSelectedPins`) and the search index, so both agree on name, category and
+ * position (the marker key is derived from exactly those fields).
+ */
+function eventPin(e: EventRow): MapPin | null {
+  if (!e.pixel) return null;
+  const base = {
+    master: e.pixel.master,
+    px: e.pixel.px,
+    py: e.pixel.py,
+  };
+  if (e.type === 'grace') {
+    return {
+      kind: 'grace',
+      name: e.name,
+      category: 'Site of Grace',
+      description: '',
+      discovered: e.on, // found → brighter shade
+      area: e.subtitle ?? undefined,
+      status: e.on ? 'Discovered' : 'Undiscovered',
+      ...base,
+    };
+  }
+  return {
+    kind: 'boss',
+    name: e.name,
+    category: 'Boss',
+    description: '',
+    discovered: e.on, // defeated → brighter shade
+    ...bossEnrichment(e.id, bossMapIdByFlag.get(e.id), e.on),
+    ...base,
+  };
+}
+
 function useSelectedPins(): MapPin[] {
   const tableState = useTableStateMap();
   const eventsItems = useScopedEvents();
@@ -417,37 +716,9 @@ function useSelectedPins(): MapPin[] {
           const e = Option.getOrUndefined(
             Arr.findFirst(eventsItems, (ev) => ev.id.toString() === id),
           );
-          if (!e?.pixel) return [];
-          const base = {
-            master: e.pixel.master,
-            px: e.pixel.px,
-            py: e.pixel.py,
-          };
-          if (e.type === 'grace') {
-            return [
-              {
-                kind: 'grace',
-                name: e.name,
-                category: 'Site of Grace',
-                description: '',
-                discovered: e.on, // found → brighter shade
-                area: e.subtitle ?? undefined,
-                status: e.on ? 'Discovered' : 'Undiscovered',
-                ...base,
-              },
-            ];
-          }
-          return [
-            {
-              kind: 'boss',
-              name: e.name,
-              category: 'Boss',
-              description: '',
-              discovered: e.on, // defeated → brighter shade
-              ...bossEnrichment(e.id, bossMapIdByFlag.get(e.id), e.on),
-              ...base,
-            },
-          ];
+          if (!e) return [];
+          const pin = eventPin(e);
+          return pin === null ? [] : [pin];
         }
         if (tableId === 'bosses') {
           const pin = bossPinByFlag.get(Number(id));
@@ -545,30 +816,32 @@ function usePlayerPin(): MapPin | null {
  */
 function useBloodstainPin(): MapPin | null {
   const slot = useSelectedSlot();
+  const t = useT();
   return useMemo(() => {
     if (!slot) return null;
     const { coords, map_id, runes } = slot.blood_stain;
     const px = playerToMasterPixel(map_id, coords);
     if (!px) return null; // interior we can't place on the world map
     const active = runes > 0;
-    const runeText = active ? `${runes.toLocaleString()} runes` : null;
     return {
       kind: 'bloodstain',
       name: active ? 'Lost runes' : 'Last death',
       category: '',
       // status drives the hover tooltip; description the popup sentence.
       status: active
-        ? `${runeText} on the ground`
-        : 'Last death · runes recovered',
+        ? t('{count} runes on the ground', { count: runes.toLocaleString() })
+        : t('Last death · runes recovered'),
       description: active
-        ? `${runeText} waiting to be recovered`
-        : 'Runes here have already been recovered',
+        ? t('{count} runes waiting to be recovered', {
+            count: runes.toLocaleString(),
+          })
+        : t('Runes here have already been recovered'),
       master: px.master,
       px: px.px,
       py: px.py,
       runes,
     };
-  }, [slot]);
+  }, [slot, t]);
 }
 
 const byPinCountDesc = Order.flip(
@@ -607,8 +880,15 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
     bosses: true,
     items: true,
   });
+  // Only show pins that are still "open" (grace not found / boss not defeated /
+  // item not owned) — the "what's left" view.
+  const [onlyUnfinished, setOnlyUnfinished] = useState(false);
   // Bumped to ask the map to recenter on the player ("center on me").
   const [recenterToken, setRecenterToken] = useState(0);
+  // Bumped to ask the map to fly to a searched pin, and to fit the whole realm.
+  const [focusPin, setFocusPin] = useState<MapPin | null>(null);
+  const [focusToken, setFocusToken] = useState(0);
+  const [fitToken, setFitToken] = useState(0);
 
   // Settled well before the manifest fetch resolves (the atom only fetches on the client),
   // so the overlays' mount-time `defaultOpen` is reliable.
@@ -627,10 +907,22 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
         pins,
         (p) =>
           layers[pinLayer(p.category)] &&
+          (!onlyUnfinished || p.discovered === false) &&
           realmInScope(p.master, scope) === p.master,
       ),
-    [pins, layers, scope],
+    [pins, layers, onlyUnfinished, scope],
   );
+  // How many pins each layer holds (layer switch ignored), shown next to every
+  // layer in the controls so a hidden layer isn't an invisible empty toggle.
+  const layerCount = useMemo(() => {
+    const counts: Record<LayerKey, number> = { graces: 0, bosses: 0, items: 0 };
+    for (const p of pins) {
+      if (realmInScope(p.master, scope) !== p.master) continue;
+      if (onlyUnfinished && p.discovered !== false) continue;
+      counts[pinLayer(p.category)] += 1;
+    }
+    return counts;
+  }, [pins, onlyUnfinished, scope]);
   // Selected-pin counts per realm, surfaced as badges on the map switcher so a
   // pin dropped on a non-active map is never a silent no-op. Counts what would
   // actually RENDER (layer-hidden pins excluded); the player/bloodstain markers
@@ -655,6 +947,29 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
     useRowSelectionControls();
 
   /**
+   * Search index: every grace and boss in the scoped events table (placed ones
+   * only) plus whatever item pins are currently selected. Grace/boss entries
+   * carry their row id, so picking one can also pin it (see `jumpToPin`).
+   */
+  const searchEntries = useMemo(() => {
+    const eventsEntries: SearchEntry[] = Arr.flatMap(eventsItems, (e) => {
+      const pin = eventPin(e);
+      return pin === null
+        ? []
+        : [{ pin, tableId: 'events', rowId: e.id.toString() }];
+    });
+    const itemEntries: SearchEntry[] = Arr.map(
+      Arr.filter(pins, (p) => p.kind === 'item'),
+      (pin) => ({ pin, tableId: '', rowId: '' }),
+    );
+    return [
+      ...new Map(
+        Arr.map([...eventsEntries, ...itemEntries], (e) => [entryKey(e), e]),
+      ).values(),
+    ];
+  }, [eventsItems, pins]);
+
+  /**
    * Add all events of `type` matching `on` (that have a placeable position) to the
    * current pin selection. Additive, not replacing — clicking "Undiscovered Graces"
    * then "Incomplete Bosses" leaves both pinned; use "Clear pins" to reset.
@@ -671,6 +986,23 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
     });
   };
 
+  /**
+   * Jump to a searched pin: pin it (if it isn't already), make sure its layer is
+   * visible and would survive the "unfinished only" filter, switch realm when the
+   * pin lives on another map, then ask the map to fly there and open its popup.
+   */
+  const jumpToPin = (entry: SearchEntry) => {
+    const { pin, tableId, rowId } = entry;
+    if (tableId === 'events') {
+      setRowSelection('events')((prev) => ({ ...prev, [rowId]: true }));
+    }
+    setLayers((l) => ({ ...l, [pinLayer(pin.category)]: true }));
+    if (onlyUnfinished && pin.discovered !== false) setOnlyUnfinished(false);
+    if (pin.master !== activeMapId) setActiveMapId(pin.master);
+    setFocusPin(pin);
+    setFocusToken((n) => n + 1);
+  };
+
   return (
     <div className={embedded ? undefined : 'p-4 sm:px-8 md:px-24 lg:px-32'}>
       <div
@@ -680,9 +1012,9 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
         style={{ height: embedded ? 'min(78vh, 860px)' : 720 }}
       >
         {error !== null && error !== '' ? (
-          <MapFallback message={`Failed to load map: ${error}`} />
+          <MapFallback message={t('Failed to load map: {error}', { error })} />
         ) : mounted && manifest ? (
-          <Suspense fallback={<MapFallback message='Loading map…' />}>
+          <Suspense fallback={<MapFallback message={t('Loading map…')} />}>
             <LeafletMap
               manifest={manifest}
               activeMapId={activeMapId}
@@ -691,10 +1023,13 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
               bloodstainPin={bloodstainPin}
               tileIndex={tileIndex}
               recenterToken={recenterToken}
+              focusPin={focusPin}
+              focusToken={focusToken}
+              fitToken={fitToken}
             />
           </Suspense>
         ) : (
-          <MapFallback message='Loading map…' />
+          <MapFallback message={t('Loading map…')} />
         )}
 
         {/* Floating chrome — all controls overlay the map instead of stacking
@@ -703,15 +1038,19 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
             control tier (above tile panes and pin popups). */}
         {manifest && (
           <>
-            {/* Map switcher — top-left, offset to clear Leaflet's zoom control;
-                wraps inside the panel on narrow screens. Each segment badges how
-                many selected pins live on that realm (amber = pins you can't see
-                from the active map), and when the active map has NONE of them a
-                "switch" chip offers the one-click jump. */}
+            {/* Search + map switcher — top-left, offset to clear Leaflet's zoom
+                control. Each switcher segment badges how many selected pins live
+                on that realm (amber = pins you can't see from the active map),
+                and when the active map has NONE of them a "switch" chip offers
+                the one-click jump. */}
             <div className='absolute top-3 left-14 z-[1000] flex max-w-[calc(100%-7.5rem)] flex-col items-start gap-2'>
+              <MapSearch entries={searchEntries} onPick={jumpToPin} />
               <ToggleGroup
                 spacing={0}
-                className={cn(OVERLAY_PANEL, 'flex-wrap p-0.5')}
+                className={cn(
+                  OVERLAY_PANEL,
+                  'pointer-events-auto flex-wrap p-0.5',
+                )}
                 value={[activeMapId]}
                 onValueChange={(v) => {
                   // ToggleGroup is multi-select by default; take the last toggled
@@ -731,10 +1070,12 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
                         size='sm'
                         className='rounded-md px-2.5 text-xs text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm'
                       >
-                        {SHORT_MAP_NAME[m.id] ?? m.name}
+                        {t(SHORT_MAP_NAME[m.id] ?? m.name)}
                         {count > 0 && (
                           <span
-                            title={`${count} selected pin${count === 1 ? '' : 's'} on this map`}
+                            title={t('{count} selected pins on this map', {
+                              count,
+                            })}
                             className={cn(
                               'ml-1.5 rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums',
                               m.id === activeMapId
@@ -755,17 +1096,20 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
                   key={id}
                   variant='outline'
                   size='sm'
-                  className={OVERLAY_BUTTON}
+                  className={cn('pointer-events-auto', OVERLAY_BUTTON)}
                   onClick={() => setActiveMapId(id)}
                 >
                   <MapPinGlyph className='size-3.5 text-amber-400' filled />
-                  {count} pin{count === 1 ? '' : 's'} on{' '}
-                  {SHORT_MAP_NAME[id] ??
-                    Option.getOrUndefined(
-                      Arr.findFirst(manifest.maps, (m) => m.id === id),
-                    )?.name ??
-                    id}{' '}
-                  — switch
+                  {t('{count} pins on {map} — switch', {
+                    count,
+                    map: t(
+                      SHORT_MAP_NAME[id] ??
+                        Option.getOrUndefined(
+                          Arr.findFirst(manifest.maps, (m) => m.id === id),
+                        )?.name ??
+                        id,
+                    ),
+                  })}
                 </Button>
               ))}
             </div>
@@ -776,9 +1120,23 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
               onLayerChange={(key, visible) =>
                 setLayers((l) => ({ ...l, [key]: visible }))
               }
+              onSoloLayer={(key) =>
+                setLayers({
+                  graces: key === 'graces',
+                  bosses: key === 'bosses',
+                  items: key === 'items',
+                })
+              }
+              onShowAllLayers={() =>
+                setLayers({ graces: true, bosses: true, items: true })
+              }
+              onlyUnfinished={onlyUnfinished}
+              onOnlyUnfinishedChange={setOnlyUnfinished}
               onQuickSelect={selectEvents}
               onClearPins={clearPins}
+              onFitAll={() => setFitToken((n) => n + 1)}
               pinCount={pins.length}
+              layerCount={layerCount}
               playerPin={playerPin}
               slotConnected={slotConnected}
             />
@@ -791,10 +1149,12 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
               className='absolute right-3 bottom-12 z-[1000]'
               title={
                 !slotConnected
-                  ? 'Connect a save to center on your character'
+                  ? t('Connect a save to center on your character')
                   : playerPin
-                    ? 'Center the map on your character'
-                    : 'Your character is in an interior (dungeon/cave) we can’t place on the world map yet'
+                    ? t('Center the map on your character')
+                    : t(
+                        'Your character is in an interior (dungeon/cave) we can’t place on the world map yet',
+                      )
               }
             >
               <Button
@@ -807,7 +1167,7 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
                   if (!playerPin) return;
                   if (playerPin.master !== activeMapId)
                     setActiveMapId(playerPin.master);
-                  setRecenterToken((t) => t + 1);
+                  setRecenterToken((n) => n + 1);
                 }}
               >
                 <LocateFixedIcon />

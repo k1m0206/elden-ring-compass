@@ -18,9 +18,9 @@ export function MapPinGlyph({
   style,
 }: {
   /** Selected/active state — fills the body but keeps the dot as a cut-out hole. */
-  filled?: boolean;
-  className?: string;
-  style?: CSSProperties;
+  filled?: boolean | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
 }) {
   return (
     <svg
@@ -47,6 +47,96 @@ export function MapPinGlyph({
         <>
           <path d='M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z' />
           <circle cx='12' cy='10' r='2.6' />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Boss pin glyph — a skull silhouette, matching the boss markers drawn by
+ * `pinIcon` in `leaflet-map.tsx`. Deliberately a different SHAPE from the grace
+ * teardrop and the item diamond so the three layers stay apart on a dense map
+ * (and for colour-blind readers).
+ */
+export function BossPinGlyph({
+  filled = false,
+  className,
+  style,
+}: {
+  filled?: boolean | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+}) {
+  return (
+    <svg
+      width='24'
+      height='24'
+      viewBox='0 0 24 24'
+      className={className}
+      style={style}
+      fill={filled ? 'currentColor' : 'none'}
+      stroke='currentColor'
+      strokeWidth={1.75}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      {filled ? (
+        // Body + eyes + teeth as one path; even-odd keeps the holes transparent.
+        <path
+          fillRule='evenodd'
+          clipRule='evenodd'
+          d='M12 2.8a7.4 7.4 0 0 0-7.4 7.4v3.1c0 1 .5 1.9 1.3 2.4l1.9 1.2c.4.3.7.8.7 1.3v2.1h7v-2.1c0-.5.3-1 .7-1.3l1.9-1.2c.8-.5 1.3-1.4 1.3-2.4V10.2A7.4 7.4 0 0 0 12 2.8Z M9.1 8.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8Z M14.9 8.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8Z M10.6 14.6h2.8l-.5 2.2h-1.8Z'
+        />
+      ) : (
+        <>
+          <path d='M12 2.8a7.4 7.4 0 0 0-7.4 7.4v3.1c0 1 .5 1.9 1.3 2.4l1.9 1.2c.4.3.7.8.7 1.3v2.1h7v-2.1c0-.5.3-1 .7-1.3l1.9-1.2c.8-.5 1.3-1.4 1.3-2.4V10.2A7.4 7.4 0 0 0 12 2.8Z' />
+          <circle cx='9.1' cy='10.3' r='1.9' />
+          <circle cx='14.9' cy='10.3' r='1.9' />
+          <path d='M10.6 14.6h2.8l-.5 2.2h-1.8z' />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Item pin glyph — a diamond (no stem, centred on the point), matching the item
+ * markers drawn by `pinIcon` in `leaflet-map.tsx`.
+ */
+export function ItemPinGlyph({
+  filled = false,
+  className,
+  style,
+}: {
+  filled?: boolean | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+}) {
+  return (
+    <svg
+      width='24'
+      height='24'
+      viewBox='0 0 24 24'
+      className={className}
+      style={style}
+      fill={filled ? 'currentColor' : 'none'}
+      stroke='currentColor'
+      strokeWidth={1.75}
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      {filled ? (
+        <path
+          fillRule='evenodd'
+          clipRule='evenodd'
+          d='M12 2.4 21.6 12 12 21.6 2.4 12Z M12 9.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 1 0 0-4.6Z'
+        />
+      ) : (
+        <>
+          <path d='M12 2.4 21.6 12 12 21.6 2.4 12Z' />
+          <circle cx='12' cy='12' r='2.3' />
         </>
       )}
     </svg>

@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Record as Rec, String as Str } from 'effect';
+import { Array as Arr, Match, Record as Rec } from 'effect';
 
 /**
  * Client-only react-leaflet map over the extractor-generated tile pyramid.
@@ -24,6 +24,7 @@ import {
   GridLayer,
   type LatLngBounds,
   latLngBounds,
+  type Marker as LeafletMarker,
   TileLayer as LeafletTileLayer,
 } from 'leaflet';
 import { ExternalLinkIcon } from 'lucide-react';
@@ -185,12 +186,14 @@ function ExistenceTileLayer({
   return null;
 }
 
-// Marker colour by pin category — graces gold, bosses red, item pickups cyan
-// (mirrors the design kit's PIN_COLOR). Pins are otherwise identical teardrops;
-// the colour is what distinguishes them at a glance. Each category gets a brighter
-// "discovered" shade and a muted one so you can tell, at a glance, found-vs-
-// undiscovered graces, defeated-vs-remaining bosses, and collected-vs-uncollected
-// items apart. See the legend in `map-section.tsx`.
+/**
+ * Marker look, by pin kind. Three link types get three SHAPES — a gold teardrop
+ * with a flame for graces, a red skull for bosses, a cyan diamond for item
+ * pickups — so they stay tellable apart when the map is dense or the reader is
+ * colour-blind. Each kind also has a brighter "done" shade (grace discovered /
+ * boss defeated / item owned) and a muted "not yet" shade. See the legend in
+ * `map-section.tsx`.
+ */
 const PIN_COLOR = {
   graceOn: '#ecbd4a',
   graceOff: '#8c7a3e',
@@ -201,36 +204,83 @@ const PIN_COLOR = {
   default: '#a89a87',
 } as const;
 
-function categoryColor(category: string, discovered?: boolean): string {
-  const c = Str.toLowerCase(category);
-  if (Str.includes('grace')(c))
+type PinKindShown = 'grace' | 'boss' | 'item' | 'other';
+
+function pinKindOf(kind: string): PinKindShown {
+  if (kind === 'grace' || kind === 'boss' || kind === 'item') return kind;
+  return 'other';
+}
+
+function categoryColor(kind: string, discovered?: boolean): string {
+  const shape = pinKindOf(kind);
+  if (shape === 'grace')
     return discovered === false ? PIN_COLOR.graceOff : PIN_COLOR.graceOn;
-  if (Str.includes('boss')(c))
+  if (shape === 'boss')
     return discovered === false ? PIN_COLOR.bossOff : PIN_COLOR.bossOn;
-  if (Str.includes('treasure')(c) || Str.includes('drop')(c))
+  if (shape === 'item')
     return discovered === false ? PIN_COLOR.itemOff : PIN_COLOR.itemOn;
   return PIN_COLOR.default;
 }
 
-// One divIcon per colour, cached and shared across markers.
+/** Shape geometry per kind: the SVG path plus the icon box and its anchor. */
+const PIN_SHAPE: Record<
+  PinKindShown,
+  { size: number; anchor: [number, number]; body: (color: string) => string }
+> = {
+  // Teardrop with a white flame — the game's own Site-of-Grace silhouette.
+  grace: {
+    size: 24,
+    anchor: [12, 22],
+    body: (color) =>
+      `<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
+      `<path d="M12 5.4c1.6 2.1 2.7 3 2.7 4.6a2.7 2.7 0 1 1-5.4 0c0-1.6 1.1-2.5 2.7-4.6Z" fill="#fff" stroke="none"/>`,
+  },
+  // Skull — bosses read as a distinct silhouette even at a glance.
+  boss: {
+    size: 24,
+    anchor: [12, 21],
+    body: (color) =>
+      `<path d="M12 2.8a7.4 7.4 0 0 0-7.4 7.4v3.1c0 1 .5 1.9 1.3 2.4l1.9 1.2c.4.3.7.8.7 1.3v2.1h7v-2.1c0-.5.3-1 .7-1.3l1.9-1.2c.8-.5 1.3-1.4 1.3-2.4V10.2A7.4 7.4 0 0 0 12 2.8Z" fill="${color}" stroke="#fff" stroke-width="1.4"/>` +
+      `<circle cx="9.1" cy="10.3" r="1.9" fill="#15100c" stroke="none"/>` +
+      `<circle cx="14.9" cy="10.3" r="1.9" fill="#15100c" stroke="none"/>` +
+      `<path d="M10.6 14.6h2.8l-.5 2.2h-1.8z" fill="#15100c" stroke="none"/>`,
+  },
+  // Diamond — pickups. Centred on the point (no stem), so it never hides the spot.
+  item: {
+    size: 19,
+    anchor: [9.5, 9.5],
+    body: (color) =>
+      `<path d="M12 2.4 21.6 12 12 21.6 2.4 12Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
+      `<circle cx="12" cy="12" r="2.3" fill="#fff" stroke="none"/>`,
+  },
+  // Anything we don't classify yet — the old neutral teardrop.
+  other: {
+    size: 22,
+    anchor: [11, 20],
+    body: (color) =>
+      `<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
+      `<circle cx="12" cy="10" r="2.6" fill="#fff" stroke="none"/>`,
+  },
+};
+
+// One divIcon per (shape, colour), cached and shared across markers.
 const pinIconCache = new Map<string, ReturnType<typeof divIcon>>();
-function pinIcon(category: string, discovered?: boolean) {
-  const color = categoryColor(category, discovered);
-  const cached = pinIconCache.get(color);
+function pinIcon(kind: string, discovered?: boolean) {
+  const shape = pinKindOf(kind);
+  const color = categoryColor(kind, discovered);
+  const cacheKey = `${shape}:${color}`;
+  const cached = pinIconCache.get(cacheKey);
   if (cached) return cached;
-  const html =
-    `<svg width="24" height="24" viewBox="0 0 24 24" fill="${color}" stroke="#fff" ` +
-    `stroke-width="1.5" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))">` +
-    `<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>` +
-    `<circle cx="12" cy="10" r="2.6" fill="#fff" stroke="none"/></svg>`;
+  const spec = PIN_SHAPE[shape];
+  const html = `<svg width="${spec.size}" height="${spec.size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))">${spec.body(color)}</svg>`;
   const ic = divIcon({
     className: '',
     html,
-    iconSize: [24, 24],
-    iconAnchor: [12, 22],
-    popupAnchor: [0, -20],
+    iconSize: [spec.size, spec.size],
+    iconAnchor: spec.anchor,
+    popupAnchor: [0, -spec.anchor[1] + 4],
   });
-  pinIconCache.set(color, ic);
+  pinIconCache.set(cacheKey, ic);
   return ic;
 }
 
@@ -282,11 +332,12 @@ const bloodstainRecoveredIcon = divIcon({
  * `name` IS its status, e.g. "Lost runes", so its `status` line carries the runes.)
  */
 function PinTooltipBody({ pin }: { pin: MapPin }) {
+  const t = useT();
   return (
     <span>
-      <strong>{gameName(pin.name)}</strong>
+      <strong>{gameName(t(pin.name))}</strong>
       {pin.status !== undefined && pin.status !== '' && (
-        <span className='opacity-70'> · {pin.status}</span>
+        <span className='opacity-70'> · {t(pin.status)}</span>
       )}
     </span>
   );
@@ -318,13 +369,16 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
   );
   return (
     <div className='space-y-1 select-text'>
-      <strong className='block'>{gameName(pin.name)}</strong>
+      <strong className='block'>{gameName(t(pin.name))}</strong>
 
       {pin.kind === 'boss' && (
         <>
           {pin.badges && pin.badges.length > 0 && (
             <p className='text-[11px] opacity-70'>
-              {Arr.join(pin.badges, ' · ')}
+              {Arr.join(
+                Arr.map(pin.badges, (b) => t(b)),
+                ' · ',
+              )}
             </p>
           )}
           {pin.area !== undefined && pin.area !== '' && (
@@ -348,7 +402,7 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
 
       {pin.kind === 'grace' && (
         <>
-          <p className='opacity-80'>Site of Grace</p>
+          <p className='opacity-80'>{t('Site of Grace')}</p>
           {pin.area !== undefined && pin.area !== '' && <p>{pin.area}</p>}
         </>
       )}
@@ -356,12 +410,18 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
       {pin.kind === 'item' && (
         <>
           {pin.sourceLabel !== undefined && pin.sourceLabel !== '' && (
-            <p className='opacity-80'>{pin.sourceLabel}</p>
+            <p className='opacity-80'>{t(pin.sourceLabel)}</p>
           )}
-          {pin.chancePct !== undefined && <p>{pin.chancePct}% drop</p>}
-          {pin.quantity !== undefined && <p>Owned: {pin.quantity}</p>}
+          {pin.chancePct !== undefined && (
+            <p>{t('{chance}% drop', { chance: pin.chancePct })}</p>
+          )}
+          {pin.quantity !== undefined && (
+            <p>{t('Owned: {count}', { count: pin.quantity })}</p>
+          )}
           {pin.locationCount !== undefined && pin.locationCount > 1 && (
-            <p className='opacity-70'>{pin.locationCount} locations on map</p>
+            <p className='opacity-70'>
+              {t('{count} locations on map', { count: pin.locationCount })}
+            </p>
           )}
         </>
       )}
@@ -378,7 +438,7 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
         pin.status !== '' &&
         pin.kind !== 'bloodstain' &&
         pin.kind !== 'player' && (
-          <p className='text-[11px] font-medium opacity-80'>{pin.status}</p>
+          <p className='text-[11px] font-medium opacity-80'>{t(pin.status)}</p>
         )}
 
       {/* Link-only — the wiki forbids scraping its content. */}
@@ -403,8 +463,22 @@ const pinKey = (pin: MapPin) =>
   `${pin.kind}:${pin.category}:${pin.name}:${pin.master}:${pin.px.toString()}:${pin.py.toString()}`;
 
 /** Pins — already in master-pixel space; unproject at native zoom → latlng. */
-function MarkerLayer({ pins, zoom }: { pins: MapPin[]; zoom: number }) {
+function MarkerLayer({
+  pins,
+  zoom,
+  focusPin,
+  focusToken,
+}: {
+  pins: MapPin[];
+  zoom: number;
+  /** A pin the search box asked us to jump to (already on `activeMapId`). */
+  focusPin?: MapPin | null | undefined;
+  /** Bumped on every jump request so re-picking the same pin re-centers. */
+  focusToken?: number | undefined;
+}) {
   const map = useMap();
+  // Leaflet marker instances by pin key, so a search pick can open its popup.
+  const markers = useRef(new Map<string, LeafletMarker>());
   // Keys MUST be unique: with duplicates React loses track of a Marker, its
   // tooltip/popup content unmounts, but the Leaflet layer is never removed — an
   // empty pin that survives realm switches, layer toggles and "Clear pins".
@@ -412,13 +486,33 @@ function MarkerLayer({ pins, zoom }: { pins: MapPin[]; zoom: number }) {
   // Rampart's two grace flags, a boss pinned from both the events and bosses
   // tables) and would only draw on top of each other, so keep the first.
   const unique = [...new Map(Arr.map(pins, (p) => [pinKey(p), p])).values()];
+
+  // Jump to the pin the search box picked: recenter at a readable zoom and open
+  // its popup, so the pick lands on the exact spot instead of "somewhere near".
+  const lastFocus = useRef(0);
+  useEffect(() => {
+    if (focusToken === undefined || focusToken === 0) return;
+    if (lastFocus.current === focusToken) return;
+    lastFocus.current = focusToken;
+    if (!focusPin) return;
+    const target = markers.current.get(pinKey(focusPin));
+    if (!target) return;
+    map.setView(target.getLatLng(), Math.max(map.getZoom(), zoom - 0.5), {
+      animate: true,
+    });
+    target.openPopup();
+  }, [focusToken, focusPin, map, zoom]);
+
   return (
     <>
       {Arr.map(unique, (pin) => (
         <Marker
           key={pinKey(pin)}
+          ref={(instance) => {
+            if (instance) markers.current.set(pinKey(pin), instance);
+          }}
           position={map.unproject([pin.px, pin.py], zoom)}
-          icon={pinIcon(pin.category, pin.discovered)}
+          icon={pinIcon(pin.kind, pin.discovered)}
         >
           <Tooltip direction='top' offset={[0, -18]}>
             <PinTooltipBody pin={pin} />
@@ -469,6 +563,9 @@ function MapBody({
   bloodstainPin,
   tileIndex,
   recenterToken,
+  focusPin,
+  focusToken,
+  fitToken,
 }: {
   manifest: MapManifest;
   activeMapId: string;
@@ -479,6 +576,12 @@ function MapBody({
   tileIndex?: TileIndex | undefined;
   /** Bumped by the "Center on me" button — recenters on the player at close zoom. */
   recenterToken?: number | undefined;
+  /** Pin picked in the map search box (already switched to `activeMapId`). */
+  focusPin?: MapPin | null | undefined;
+  /** Bumped on every search pick so the same pin can be re-centered. */
+  focusToken?: number | undefined;
+  /** Bumped by "Fit whole map" — zooms back out to the entire realm. */
+  fitToken?: number | undefined;
 }) {
   const map = useMap();
   const z = manifest.maxNativeZoom;
@@ -533,6 +636,15 @@ function MapBody({
     map.setView(map.unproject([playerPin.px, playerPin.py], z), z);
   });
 
+  // "Fit whole map" — pull back until the active realm fills the viewport.
+  const lastFit = useRef(0);
+  useEffect(() => {
+    if (fitToken === undefined || fitToken === 0) return;
+    if (lastFit.current === fitToken) return;
+    lastFit.current = fitToken;
+    map.flyToBounds(bounds, { duration: 0.5 });
+  }, [fitToken, map, bounds]);
+
   return (
     <>
       <ExistenceTileLayer
@@ -546,6 +658,8 @@ function MapBody({
       <MarkerLayer
         pins={Arr.filter(pins, (p) => p.master === activeMapId)}
         zoom={z}
+        focusPin={focusPin}
+        focusToken={focusToken}
       />
       {playerPin && playerPin.master === activeMapId && (
         <Marker
@@ -593,6 +707,9 @@ export default function LeafletMap({
   bloodstainPin,
   tileIndex,
   recenterToken,
+  focusPin,
+  focusToken,
+  fitToken,
 }: {
   manifest: MapManifest;
   activeMapId: string;
@@ -601,6 +718,9 @@ export default function LeafletMap({
   bloodstainPin?: MapPin | null | undefined;
   tileIndex?: TileIndex | undefined;
   recenterToken?: number | undefined;
+  focusPin?: MapPin | null | undefined;
+  focusToken?: number | undefined;
+  fitToken?: number | undefined;
 }) {
   return (
     <MapContainer
@@ -623,6 +743,9 @@ export default function LeafletMap({
         bloodstainPin={bloodstainPin}
         tileIndex={tileIndex}
         recenterToken={recenterToken}
+        focusPin={focusPin}
+        focusToken={focusToken}
+        fitToken={fitToken}
       />
     </MapContainer>
   );

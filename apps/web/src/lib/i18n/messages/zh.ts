@@ -201,7 +201,11 @@ export const ZH: Readonly<Record<string, string>> = {
   'Show nearby items': '显示附近道具',
   'Show map controls': '显示地图控制',
   'Placed at the grace this step points at': '标在该步骤指向的赐福附近',
-  'NPCs (near this step’s grace)': 'NPC（任务当前步骤的赐福附近）',
+  'Their extracted spawn point near this step': '该步骤附近，他实际出现的位置',
+  'NPCs (real spawn points)': 'NPC（实际出现位置）',
+  'All pickups': '全部拾取点',
+  'Dense dot layer: every item pickup on this map, not just the pins':
+    '密集点层：显示本图所有物品拾取点，而不只是钉选的',
   NPC: 'NPC',
   NPCs: 'NPC',
   'View on the map': '在地图上查看',

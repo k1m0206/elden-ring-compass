@@ -94,6 +94,11 @@ export interface MapPin {
    * affinity/upgrade variants, absent when the wiki has no page for the item.
    */
   wikiName?: string | undefined;
+  /**
+   * NPC only: drawn on an extracted spawn point (true) rather than falling back to
+   * the grace its current step names (false). Drives the popup sentence.
+   */
+  npcExact?: boolean | undefined;
 }
 
 const BASE_LAYER = 'base';
@@ -460,7 +465,11 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
             <p>{gameName(pin.area)}</p>
           )}
           <p className='text-[11px] opacity-70'>
-            {t('Placed at the grace this step points at')}
+            {t(
+              pin.npcExact === true
+                ? 'Their extracted spawn point near this step'
+                : 'Placed at the grace this step points at',
+            )}
           </p>
         </>
       )}
@@ -593,6 +602,66 @@ function MarkerLayer({
 }
 
 /**
+ * Every-placeable-pickup dot layer — the dense, non-interactive backdrop behind
+ * the pins. Thousands of `L.circleMarker`s would be a Leaflet layer each and
+ * repaint per frame, so the whole set is one canvas painted with `fillRect`: cheap
+ * enough to redraw on every view change, and it lives in the overlay pane so a
+ * drag only pans it.
+ */
+function PickupDotLayer({
+  points,
+  zoom,
+}: {
+  /** Pickup positions on the ACTIVE realm, in master pixels. */
+  points: readonly { px: number; py: number }[];
+  /** Native zoom — the zoom the master pixels are expressed at. */
+  zoom: number;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'leaflet-zoom-animated';
+    canvas.style.position = 'absolute';
+    canvas.style.pointerEvents = 'none';
+    map.getPanes().overlayPane.append(canvas);
+
+    const draw = () => {
+      const size = map.getSize();
+      const dpr = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
+      canvas.width = Math.round(size.x * dpr);
+      canvas.height = Math.round(size.y * dpr);
+      canvas.style.width = `${size.x}px`;
+      canvas.style.height = `${size.y}px`;
+      // Keep the canvas pinned to the viewport's top-left: layer-point space is
+      // what the overlay pane is positioned in.
+      const origin = map.containerPointToLayerPoint([0, 0]);
+      canvas.style.transform = `translate3d(${origin.x}px, ${origin.y}px, 0)`;
+      const ctx = canvas.getContext('2d');
+      if (ctx === null) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size.x, size.y);
+      ctx.fillStyle = 'rgba(60, 191, 219, 0.65)';
+      for (const p of points) {
+        const cp = map.latLngToContainerPoint(
+          map.unproject([p.px, p.py], zoom),
+        );
+        ctx.fillRect(cp.x - 1, cp.y - 1, 2, 2);
+      }
+    };
+
+    draw();
+    map.on('moveend zoomend viewreset resize', draw);
+    return () => {
+      map.off('moveend zoomend viewreset resize', draw);
+      canvas.remove();
+    };
+  }, [map, points, zoom]);
+
+  return null;
+}
+
+/**
  * Always-on status readout (bottom-right) — current zoom + the master-pixel the
  * map is centered on. Mirrors the readout the old prod map had; handy for getting
  * a feel for the projection and for reporting coordinates.
@@ -632,6 +701,7 @@ function MapBody({
   focusPin,
   focusToken,
   fitToken,
+  pickups,
 }: {
   manifest: MapManifest;
   activeMapId: string;
@@ -648,6 +718,8 @@ function MapBody({
   focusToken?: number | undefined;
   /** Bumped by "Fit whole map" — zooms back out to the entire realm. */
   fitToken?: number | undefined;
+  /** Every extractable pickup on the active realm — the optional dot backdrop. */
+  pickups?: readonly { px: number; py: number }[] | undefined;
 }) {
   const map = useMap();
   const z = manifest.maxNativeZoom;
@@ -721,6 +793,7 @@ function MapBody({
         bounds={bounds}
         exists={exists}
       />
+      <PickupDotLayer points={pickups ?? []} zoom={z} />
       <MarkerLayer
         pins={Arr.filter(pins, (p) => p.master === activeMapId)}
         zoom={z}
@@ -776,6 +849,7 @@ export default function LeafletMap({
   focusPin,
   focusToken,
   fitToken,
+  pickups,
 }: {
   manifest: MapManifest;
   activeMapId: string;
@@ -787,6 +861,8 @@ export default function LeafletMap({
   focusPin?: MapPin | null | undefined;
   focusToken?: number | undefined;
   fitToken?: number | undefined;
+  /** Every extractable pickup on the active realm — the optional dot backdrop. */
+  pickups?: readonly { px: number; py: number }[] | undefined;
 }) {
   return (
     <MapContainer
@@ -812,6 +888,7 @@ export default function LeafletMap({
         focusPin={focusPin}
         focusToken={focusToken}
         fitToken={fitToken}
+        pickups={pickups}
       />
     </MapContainer>
   );

@@ -65,11 +65,13 @@ import { npcName } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
 import { eventsDbView } from '@/lib/vm/events';
 import {
+  ALL_ITEM_PINS,
   type BossPin,
   bossMapIdByFlag,
   bossPinByFlag,
   itemPins,
 } from '@/lib/vm/map-pins';
+import { npcSpawnNear } from '@/lib/vm/npc-pins';
 import { wikiNameForItem } from '@/lib/wiki';
 import { useSelectedSlot } from '@/stores/slot-selection-store';
 
@@ -332,6 +334,9 @@ function MapRightRail({
   onShowAllLayers,
   onlyUnfinished,
   onOnlyUnfinishedChange,
+  showPickups,
+  onShowPickupsChange,
+  pickupCount,
   onQuickSelect,
   onClearPins,
   onFitAll,
@@ -348,6 +353,11 @@ function MapRightRail({
   onShowAllLayers: () => void;
   onlyUnfinished: boolean;
   onOnlyUnfinishedChange: (on: boolean) => void;
+  /** Dense "every pickup" dot backdrop on the active realm. */
+  showPickups: boolean;
+  onShowPickupsChange: (on: boolean) => void;
+  /** How many pickups that backdrop would draw (the active realm's total). */
+  pickupCount: number;
   onQuickSelect: (type: 'grace' | 'boss', on: boolean) => void;
   onClearPins: () => void;
   onFitAll: () => void;
@@ -470,6 +480,23 @@ function MapRightRail({
                 <Switch
                   checked={onlyUnfinished}
                   onCheckedChange={onOnlyUnfinishedChange}
+                />
+              </label>
+              <label
+                className='flex cursor-pointer items-center gap-2 text-xs text-muted-foreground select-none'
+                title={t(
+                  'Dense dot layer: every item pickup on this map, not just the pins',
+                )}
+              >
+                <span className='flex-1'>
+                  {t('All pickups')}
+                  <span className='ml-1 text-[11px] tabular-nums'>
+                    {pickupCount}
+                  </span>
+                </span>
+                <Switch
+                  checked={showPickups}
+                  onCheckedChange={onShowPickupsChange}
                 />
               </label>
             </div>
@@ -684,7 +711,7 @@ function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
         </span>
         <span className='flex items-center gap-1'>
           <PinShape kind='npc' filled className='size-3.5' color='#a98bf0' />{' '}
-          {t('NPCs (near this step’s grace)')}
+          {t('NPCs (real spawn points)')}
         </span>
         <span className='flex items-center gap-1.5'>
           <span className='size-2.5 rounded-full bg-amber-500 ring-2 ring-amber-500/40' />{' '}
@@ -996,6 +1023,9 @@ export function MapSection({
   // Only show pins that are still "open" (grace not found / boss not defeated /
   // item not owned) — the "what's left" view.
   const [onlyUnfinished, setOnlyUnfinished] = useState(false);
+  // Dense backdrop of EVERY extractable pickup (default off — an 8k-dot overlay
+  // answers "where can I pick things up", not "what did I pin").
+  const [showPickups, setShowPickups] = useState(false);
   // Bumped to ask the map to recenter on the player ("center on me").
   const [recenterToken, setRecenterToken] = useState(0);
   // Bumped to ask the map to fly to a searched pin, and to fit the whole realm.
@@ -1010,9 +1040,11 @@ export function MapSection({
   const eventsItems = useScopedEvents();
   const quests = useQuestCompass();
   const selectedPins = useSelectedPins();
-  // Quest NPCs: we have no NPC coordinates, but every questline's current step
-  // names the grace you meet them at — so the NPC is drawn on that grace (nudged
-  // a few pixels so both markers stay clickable) and its popup carries the step.
+  // Quest NPCs sit on their own extracted spawn point: every questline's current
+  // step names the grace you meet them at, and `npcSpawnNear` picks the NPC's
+  // placed spawn closest to that grace (same realm first). NPCs with no extracted
+  // spawn fall back to the old approximation — the grace itself, nudged a few
+  // pixels so both markers stay clickable — and say so in the popup.
   const npcPins = useMemo<MapPin[]>(
     () =>
       Arr.flatMap(quests.shown, (p) =>
@@ -1026,17 +1058,20 @@ export function MapSection({
             ),
           );
           if (grace?.pixel === undefined) return [];
+          const name = npcName(p.quest.id);
+          const spawn = npcSpawnNear(name, grace.pixel);
           return [
             {
               kind: 'npc',
-              name: npcName(p.quest.id),
+              name,
               category: 'NPC',
               description: '',
               status: step.label,
               area: grace.subtitle,
-              master: grace.pixel.master,
-              px: grace.pixel.px + 15,
-              py: grace.pixel.py - 13,
+              master: spawn?.master ?? grace.pixel.master,
+              px: spawn?.px ?? grace.pixel.px + 15,
+              py: spawn?.py ?? grace.pixel.py - 13,
+              npcExact: spawn !== null,
             },
           ];
         }),
@@ -1046,6 +1081,13 @@ export function MapSection({
   const pins = useMemo(
     () => [...selectedPins, ...npcPins],
     [selectedPins, npcPins],
+  );
+  // Every extracted pickup on the active realm — the optional dot backdrop. The
+  // projection runs once at module load (`ALL_ITEM_PINS`); here it is only split
+  // by realm, so switching maps never drags 13k unrelated dots along.
+  const pickupsOnRealm = useMemo(
+    () => Arr.filter(ALL_ITEM_PINS, (p) => p.master === activeMapId),
+    [activeMapId],
   );
   // Inventory rows, for resolving an `item:` deep link to its name + ownership.
   const allTables = useInventoryTables();
@@ -1309,6 +1351,7 @@ export function MapSection({
               focusPin={focusPin}
               focusToken={focusToken}
               fitToken={fitToken}
+              pickups={showPickups ? pickupsOnRealm : undefined}
             />
           </Suspense>
         ) : (
@@ -1421,6 +1464,9 @@ export function MapSection({
               }
               onlyUnfinished={onlyUnfinished}
               onOnlyUnfinishedChange={setOnlyUnfinished}
+              showPickups={showPickups}
+              onShowPickupsChange={setShowPickups}
+              pickupCount={pickupsOnRealm.length}
               onQuickSelect={selectEvents}
               onClearPins={clearPins}
               onFitAll={() => setFitToken((n) => n + 1)}

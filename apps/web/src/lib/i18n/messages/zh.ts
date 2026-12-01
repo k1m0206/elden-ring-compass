@@ -200,6 +200,8 @@ export const ZH: Readonly<Record<string, string>> = {
   'Land of Shadow': '幽影之地',
   'Show nearby items': '显示附近道具',
   'Show map controls': '显示地图控制',
+  'Pin these on the map — click again to unpin':
+    '把这些钉到地图（再点一次取消）',
   'Toggle {layer}': '显示或隐藏{layer}',
   'Show all layers': '显示全部图层',
   Drop: '掉落',

@@ -279,6 +279,28 @@ function MapSearch({
   );
 }
 
+/** How many rows of one quick-select bucket are pinned, out of how many exist. */
+type PresetStat = { selected: number; total: number };
+type PresetStats = {
+  graceOn: PresetStat;
+  graceOff: PresetStat;
+  bossOn: PresetStat;
+  bossOff: PresetStat;
+};
+
+/**
+ * "3 / 120" trailing a quick-select row: pinned / available. Lets the toggle
+ * explain itself — a full count means clicking again clears the batch, which is
+ * also why the row lights up when everything is pinned.
+ */
+function PresetCount({ stats }: { stats: PresetStat }) {
+  return (
+    <span className='ml-auto text-[10px] text-muted-foreground tabular-nums'>
+      {stats.selected}/{stats.total}
+    </span>
+  );
+}
+
 /**
  * Top-right floating rail: a button row toggling the two right-side panels —
  * "Nearby items" (closed by default; opt-in glance tool) and the map controls
@@ -300,6 +322,7 @@ function MapRightRail({
   onFitAll,
   pinCount,
   layerCount,
+  presetStats,
   playerPin,
   slotConnected,
 }: {
@@ -316,6 +339,8 @@ function MapRightRail({
   pinCount: number;
   /** Pins available per layer, regardless of the layer switch (shown as a count). */
   layerCount: Record<LayerKey, number>;
+  /** Pinned/available counts for the four quick-select buckets. */
+  presetStats: PresetStats;
   playerPin: MapPin | null;
   slotConnected: boolean;
 }) {
@@ -440,7 +465,17 @@ function MapRightRail({
               <Button
                 variant='ghost'
                 size='sm'
-                className='w-full justify-start font-normal'
+                aria-pressed={
+                  presetStats.graceOn.selected === presetStats.graceOn.total &&
+                  presetStats.graceOn.total > 0
+                }
+                title={t('Pin these on the map — click again to unpin')}
+                className={cn(
+                  'w-full justify-start font-normal',
+                  presetStats.graceOn.selected === presetStats.graceOn.total &&
+                    presetStats.graceOn.total > 0 &&
+                    'bg-accent',
+                )}
                 onClick={() => onQuickSelect('grace', true)}
               >
                 <PinShape
@@ -450,20 +485,43 @@ function MapRightRail({
                   color={KIND_COLOR.grace}
                 />
                 {t('Discovered Graces')}
+                <PresetCount stats={presetStats.graceOn} />
               </Button>
               <Button
                 variant='ghost'
                 size='sm'
-                className='w-full justify-start font-normal'
+                aria-pressed={
+                  presetStats.graceOff.selected ===
+                    presetStats.graceOff.total && presetStats.graceOff.total > 0
+                }
+                title={t('Pin these on the map — click again to unpin')}
+                className={cn(
+                  'w-full justify-start font-normal',
+                  presetStats.graceOff.selected ===
+                    presetStats.graceOff.total &&
+                    presetStats.graceOff.total > 0 &&
+                    'bg-accent',
+                )}
                 onClick={() => onQuickSelect('grace', false)}
               >
                 <PinShape kind='grace' className='size-3.5' />
                 {t('Undiscovered Graces')}
+                <PresetCount stats={presetStats.graceOff} />
               </Button>
               <Button
                 variant='ghost'
                 size='sm'
-                className='w-full justify-start font-normal'
+                aria-pressed={
+                  presetStats.bossOn.selected === presetStats.bossOn.total &&
+                  presetStats.bossOn.total > 0
+                }
+                title={t('Pin these on the map — click again to unpin')}
+                className={cn(
+                  'w-full justify-start font-normal',
+                  presetStats.bossOn.selected === presetStats.bossOn.total &&
+                    presetStats.bossOn.total > 0 &&
+                    'bg-accent',
+                )}
                 onClick={() => onQuickSelect('boss', true)}
               >
                 <PinShape
@@ -473,15 +531,27 @@ function MapRightRail({
                   color={KIND_COLOR.boss}
                 />
                 {t('Completed Bosses')}
+                <PresetCount stats={presetStats.bossOn} />
               </Button>
               <Button
                 variant='ghost'
                 size='sm'
-                className='w-full justify-start font-normal'
+                aria-pressed={
+                  presetStats.bossOff.selected === presetStats.bossOff.total &&
+                  presetStats.bossOff.total > 0
+                }
+                title={t('Pin these on the map — click again to unpin')}
+                className={cn(
+                  'w-full justify-start font-normal',
+                  presetStats.bossOff.selected === presetStats.bossOff.total &&
+                    presetStats.bossOff.total > 0 &&
+                    'bg-accent',
+                )}
                 onClick={() => onQuickSelect('boss', false)}
               >
                 <PinShape kind='boss' className='size-3.5' />
                 {t('Incomplete Bosses')}
+                <PresetCount stats={presetStats.bossOff} />
               </Button>
             </div>
           </div>
@@ -943,8 +1013,35 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
     [pinCountByMaster, activeMapId],
   );
   const eventsItems = useScopedEvents();
+  const tableState = useTableStateMap();
   const { setRowSelection, clearAllRowSelection: clearPins } =
     useRowSelectionControls();
+
+  /** Pinned/available rows for the four quick-select buckets (drives the counts). */
+  const presetStats = useMemo((): PresetStats => {
+    const stats: PresetStats = {
+      graceOn: { selected: 0, total: 0 },
+      graceOff: { selected: 0, total: 0 },
+      bossOn: { selected: 0, total: 0 },
+      bossOff: { selected: 0, total: 0 },
+    };
+    const selection = tableState.events?.rowSelection ?? {};
+    for (const e of eventsItems) {
+      if (e.pixel === undefined) continue;
+      if (e.type !== 'grace' && e.type !== 'boss') continue;
+      const bucket =
+        e.type === 'grace'
+          ? e.on
+            ? stats.graceOn
+            : stats.graceOff
+          : e.on
+            ? stats.bossOn
+            : stats.bossOff;
+      bucket.total += 1;
+      if (selection[e.id.toString()] === true) bucket.selected += 1;
+    }
+    return stats;
+  }, [eventsItems, tableState]);
 
   /**
    * Search index: every grace and boss in the scoped events table (placed ones
@@ -970,20 +1067,34 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
   }, [eventsItems, pins]);
 
   /**
-   * Add all events of `type` matching `on` (that have a placeable position) to the
-   * current pin selection. Additive, not replacing — clicking "Undiscovered Graces"
-   * then "Incomplete Bosses" leaves both pinned; use "Clear pins" to reset.
+   * Toggle every event of `type` matching `on` (that has a placeable position):
+   * if the whole bucket is already pinned, clicking again UNPINS it; otherwise it
+   * pins the bucket, leaving other buckets alone. Additive across buckets — pin
+   * "Undiscovered Graces" then "Incomplete Bosses" and both stay pinned; the row
+   * lights up with a `selected/total` count so the toggle is discoverable.
    */
   const selectEvents = (type: 'grace' | 'boss', on: boolean) => {
     const matches = Arr.filter(
       eventsItems,
       (e) => e.type === type && e.on === on && e.pixel !== undefined,
     );
+    if (matches.length === 0) return;
     setRowSelection('events')((prev) => {
-      const next = { ...prev };
-      for (const e of matches) next[e.id.toString()] = true;
+      const ids = Arr.map(matches, (e) => e.id.toString());
+      const idset = new Set(ids);
+      const allPinned = Arr.every(ids, (id) => prev[id] === true);
+      // Rebuild instead of mutating: unpinning means the key has to disappear
+      // (the selection state is `Record<string, true>`).
+      const next: Record<string, true> = {};
+      for (const [id, selected] of Rec.toEntries(prev)) {
+        if (selected && !(allPinned && idset.has(id))) next[id] = true;
+      }
+      if (!allPinned) for (const id of ids) next[id] = true;
       return next;
     });
+    // Pinning "found"/"defeated" rows while "only unfinished" is on would pin
+    // markers the filter immediately hides — drop the filter so the click shows.
+    if (on && onlyUnfinished) setOnlyUnfinished(false);
   };
 
   /**
@@ -1137,6 +1248,7 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
               onFitAll={() => setFitToken((n) => n + 1)}
               pinCount={pins.length}
               layerCount={layerCount}
+              presetStats={presetStats}
               playerPin={playerPin}
               slotConnected={slotConnected}
             />

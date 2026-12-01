@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Array as Arr, String as Str } from 'effect';
+import { Array as Arr, Order, String as Str } from 'effect';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import {
   DUNGEON_KINDS,
   type Dungeon,
+  type DungeonPoint,
   dungeonById,
   dungeonPoints,
 } from '@/lib/vm/dungeons';
@@ -63,6 +64,42 @@ const paddedView = (d: Dungeon): ViewBox => {
 };
 
 /**
+ * Framing from the POINTS, not the block's bbox: a few stray assets sit hundreds
+ * of units outside the playable volume (skybox props, cutscene markers), and a
+ * bbox around those leaves the actual layout as a speck in one corner. Trimming
+ * to the 2–98% quantile keeps the real floor filling the frame.
+ */
+const focusView = (
+  fallback: ViewBox,
+  points: readonly DungeonPoint[],
+): ViewBox => {
+  if (points.length < 20) return fallback;
+  const xs = Arr.sort(
+    Arr.map(points, (p) => p.x),
+    Order.Number,
+  );
+  const zs = Arr.sort(
+    Arr.map(points, (p) => p.z),
+    Order.Number,
+  );
+  const at = (arr: readonly number[], f: number): number =>
+    arr[Math.min(arr.length - 1, Math.floor((arr.length - 1) * f))] ?? 0;
+  const minX = at(xs, 0.02);
+  const maxX = at(xs, 0.98);
+  const minZ = at(zs, 0.02);
+  const maxZ = at(zs, 0.98);
+  const w = Math.max(maxX - minX, 1);
+  const h = Math.max(maxZ - minZ, 1);
+  const pad = Math.max(w, h) * 0.06;
+  return {
+    x: minX - pad,
+    y: minZ - pad,
+    w: w + pad * 2,
+    h: h + pad * 2,
+  };
+};
+
+/**
  * One dungeon drawn in its own LOCAL frame — no tile art needed. The structural
  * scatter (MSB assets, enemies, region volumes) traces the layout well enough to
  * navigate by, and the graces / boss / pickups / named NPCs sit on top of it.
@@ -80,8 +117,8 @@ export function DungeonView({ mapId }: { mapId: string }) {
     () =>
       dungeon === undefined
         ? { x: 0, y: 0, w: 1000, h: 1000 }
-        : paddedView(dungeon),
-    [dungeon],
+        : focusView(paddedView(dungeon), points),
+    [dungeon, points],
   );
   // The view resets whenever the route's block changes. Adjusting state during
   // render (rather than in an effect) keeps the first paint of the new dungeon

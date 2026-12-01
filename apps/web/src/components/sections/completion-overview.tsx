@@ -8,6 +8,7 @@ import {
   type CompletionCategory,
   type Milestone,
 } from '@/lib/completion';
+import { useT } from '@/lib/i18n/locale';
 import { derivedStatsView } from '@/lib/vm/derived-stats';
 import { statsDbView } from '@/lib/vm/stats';
 import { useSelectedSlot } from '@/stores/slot-selection-store';
@@ -25,6 +26,7 @@ import { CompletionRing } from './completion-ring';
 
 /** The single character card: completion ring + identity + attribute stats. */
 export function CompletionHero() {
+  const t = useT();
   const slot = useSelectedSlot();
   const { overallPct } = useCompletion();
 
@@ -92,17 +94,24 @@ export function CompletionHero() {
                 {slot.player_game_data.character_name}
               </div>
               <div className='text-sm text-muted-foreground'>
-                {stats.arche_type} · Level {stats.stats.level} · {playtime}
+                {stats.arche_type} · {t('Level')} {stats.stats.level} ·{' '}
+                {playtime}
               </div>
             </div>
             <div className='flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground sm:justify-start'>
-              <span>Runes held {stats.stats.souls.toLocaleString()}</span>
+              <span>
+                {t('Runes held')} {stats.stats.souls.toLocaleString()}
+              </span>
               <Separator orientation='vertical' className='h-4' />
-              <span>Deaths {stats.deaths.toLocaleString()}</span>
+              <span>
+                {t('Deaths')} {stats.deaths.toLocaleString()}
+              </span>
               <Separator orientation='vertical' className='h-4' />
-              <span>Weapon Lvl {stats.match_making_weapon_level}</span>
+              <span>
+                {t('Weapon Lvl')} {stats.match_making_weapon_level}
+              </span>
               <Separator orientation='vertical' className='h-4' />
-              <span>{Str.capitalize(stats.gender)}</span>
+              <span>{t(Str.capitalize(stats.gender))}</span>
             </div>
           </div>
         </div>
@@ -126,14 +135,14 @@ export function CompletionHero() {
               title={hint}
             >
               <span className='text-[10.5px] font-medium tracking-wide text-muted-foreground uppercase'>
-                {label}
+                {t(label)}
               </span>
               <span className='text-lg font-semibold tabular-nums'>
                 {value}
               </span>
               {sub !== undefined && (
                 <span className='text-[11px] text-muted-foreground tabular-nums'>
-                  {sub}
+                  {t(sub)}
                 </span>
               )}
             </div>
@@ -146,10 +155,11 @@ export function CompletionHero() {
 
 /** One linkable progress row in the breakdown. */
 function CategoryRow({ c }: { c: CompletionCategory }) {
+  const t = useT();
   const body = (
     <div className='flex flex-col gap-1.5 rounded-lg p-2 transition-colors hover:bg-muted/50'>
       <div className='flex items-baseline justify-between gap-2'>
-        <span className='text-sm font-medium'>{c.label}</span>
+        <span className='text-sm font-medium'>{t(c.label)}</span>
         <span className='text-xs text-muted-foreground tabular-nums'>
           {c.owned} / {c.total} · {c.pct}%
         </span>
@@ -184,13 +194,14 @@ function CategoryRow({ c }: { c: CompletionCategory }) {
 
 /** The per-category completion breakdown + milestone trophy chips. */
 export function CompletionBreakdown() {
+  const t = useT();
   const { categories, milestones } = useCompletion();
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Completion by category</CardTitle>
+        <CardTitle>{t('Completion by category')}</CardTitle>
         <CardDescription>
-          Owned out of obtainable — tap a row to browse that category
+          {t('Owned out of obtainable — tap a row to browse that category')}
         </CardDescription>
       </CardHeader>
       <CardContent className='flex flex-col gap-4'>
@@ -206,10 +217,12 @@ export function CompletionBreakdown() {
 }
 
 function MilestoneChips({ milestones }: { milestones: Milestone[] }) {
+  const t = useT();
   return (
     <div className='flex flex-col gap-2 border-t border-border pt-4'>
       <span className='flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase'>
-        <TrophyIcon className='size-3.5' /> Milestones
+        <TrophyIcon className='size-3.5' />
+        {t('Milestones')}
       </span>
       <div className='flex flex-wrap gap-2'>
         {Arr.map(milestones, (m) => {
@@ -221,7 +234,7 @@ function MilestoneChips({ milestones }: { milestones: Milestone[] }) {
               className='gap-1'
             >
               {done && <CheckIcon className='size-3' />}
-              {m.label} {m.owned}/{m.total}
+              {t(m.label)} {m.owned}/{m.total}
             </Badge>
           );
         })}

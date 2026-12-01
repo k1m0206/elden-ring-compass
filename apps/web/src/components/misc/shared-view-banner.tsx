@@ -3,11 +3,13 @@ import { useNavigate } from '@tanstack/react-router';
 import { EyeIcon, UploadIcon } from 'lucide-react';
 
 import { useEldenRingSave } from '@/lib/atoms/save';
+import { useT } from '@/lib/i18n/locale';
 import { saveFileSourceAtom } from '@/stores/save-file-source-store';
 
 import { Button } from '../ui/button';
 
 export function SharedViewBanner() {
+  const t = useT();
   const { data, isSharedView } = useEldenRingSave();
   const setSaveFileSource = useAtomSet(saveFileSourceAtom);
   const navigate = useNavigate();
@@ -36,7 +38,8 @@ export function SharedViewBanner() {
       <div className='flex items-center gap-2'>
         <EyeIcon className='size-5' />
         <span className='font-medium'>
-          Viewing <strong>{characterName}</strong>&apos;s shared progression
+          {t('Viewing')}
+          <strong>{characterName}</strong>&apos;s shared progression
         </span>
       </div>
       <Button
@@ -46,7 +49,7 @@ export function SharedViewBanner() {
         onClick={handleLoadOwn}
       >
         <UploadIcon className='size-4' />
-        Load your own
+        {t('Load your own')}
       </Button>
     </div>
   );

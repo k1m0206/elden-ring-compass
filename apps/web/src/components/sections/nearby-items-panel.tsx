@@ -20,6 +20,8 @@ import { Array as Arr, Order, Predicate, Record as Rec } from 'effect';
 import { useDeferredValue, useMemo, useState } from 'react';
 
 import { MapPinGlyph } from '@/components/icons/map-pin-glyph';
+import { gameName } from '@/lib/i18n/game-text';
+import { useT } from '@/lib/i18n/locale';
 import {
   type InventoryRow,
   type InventoryTableType,
@@ -161,6 +163,7 @@ export function NearbyItemsPanel({
   playerPin: MapPin | null;
   slotConnected: boolean;
 }) {
+  const t = useT();
   const [radius, setRadius] = useState<number>(DEFAULT_RADIUS);
   const [includeOwned, setIncludeOwned] = useState(false);
   const [includeChanceDrops, setIncludeChanceDrops] = useState(true);
@@ -195,7 +198,7 @@ export function NearbyItemsPanel({
       )}
     >
       <div>
-        <PanelLabel>Nearby items</PanelLabel>
+        <PanelLabel>{t('Nearby items')}</PanelLabel>
         <div className='flex items-center gap-2.5'>
           <Slider
             min={MIN_RADIUS}
@@ -205,7 +208,7 @@ export function NearbyItemsPanel({
             onValueChange={(v) => {
               setRadius(Predicate.isNumber(v) ? v : (v[0] ?? DEFAULT_RADIUS));
             }}
-            aria-label='Search radius'
+            aria-label={t('Search radius')}
             className='flex-1'
           />
           <span className='w-12 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums'>
@@ -215,7 +218,9 @@ export function NearbyItemsPanel({
         <div className='mt-2 flex items-center justify-between gap-2'>
           <label
             htmlFor='nearby-include-chance'
-            title='Include chance-based enemy drops (below 100%) — off shows only guaranteed pickups'
+            title={t(
+              'Include chance-based enemy drops (below 100%) — off shows only guaranteed pickups',
+            )}
             className='flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground select-none'
           >
             % drops
@@ -227,7 +232,7 @@ export function NearbyItemsPanel({
           </label>
           <label
             htmlFor='nearby-include-owned'
-            title='Include items you already own'
+            title={t('Include items you already own')}
             className='flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground select-none'
           >
             Owned
@@ -242,7 +247,7 @@ export function NearbyItemsPanel({
 
       {!slotConnected ? (
         <p className='text-xs text-muted-foreground'>
-          Connect a save to see the item pickups around your character.
+          {t('Connect a save to see the item pickups around your character.')}
         </p>
       ) : !playerPin ? (
         <p className='text-xs text-muted-foreground'>
@@ -287,7 +292,9 @@ export function NearbyItemsPanel({
                     <span className='size-6 shrink-0' />
                   )}
                   <span className='min-w-0 flex-1'>
-                    <span className='block truncate'>{e.row.name}</span>
+                    <span className='block truncate'>
+                      {gameName(e.row.name)}
+                    </span>
                     <span className='block truncate text-[11px] text-muted-foreground'>
                       {entryMeta(e)}
                     </span>

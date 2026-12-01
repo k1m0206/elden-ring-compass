@@ -4,6 +4,7 @@ import { Array as Arr, Option } from 'effect';
 import { type CSSProperties, useState } from 'react';
 
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { useT } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 
 import { CONTENT_COLUMN_ID } from './common-column-defs';
@@ -223,6 +224,7 @@ function DataTableBody<TData extends { id: number; name: string }>({
   // virtualizer instance mutates in place, so compiler memoization would freeze
   // `getVirtualItems()` at its first result. Keep this one component opted out.
   'use no memo';
+  const t = useT();
   const { rows } = table.getRowModel();
 
   // `scrollEl` is null on the server, during hydration, and on the first client
@@ -242,7 +244,7 @@ function DataTableBody<TData extends { id: number; name: string }>({
       <tbody className='grid'>
         <tr className='flex'>
           <td className='flex h-24 w-full items-center justify-center text-center'>
-            No results.
+            {t('No results.')}
           </td>
         </tr>
       </tbody>

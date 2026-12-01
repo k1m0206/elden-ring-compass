@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useT } from '@/lib/i18n/locale';
 
 import type { DataTableInstance } from './table-hook';
 
@@ -22,6 +23,7 @@ type DataTableViewOptionsProps<TData extends RowData> = {
 export function DataTableViewOptions<TData extends RowData>({
   table,
 }: DataTableViewOptionsProps<TData>) {
+  const t = useT();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -34,11 +36,11 @@ export function DataTableViewOptions<TData extends RowData>({
         }
       >
         <MixerHorizontalIcon className='mr-2 size-4' />
-        View
+        {t('View')}
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='w-[150px]'>
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('Toggle columns')}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {Arr.map(
             Arr.filter(

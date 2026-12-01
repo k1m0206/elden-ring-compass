@@ -45,6 +45,7 @@ import {
 } from '@/lib/boss-meta';
 import { type DlcScope, inDlcScope } from '@/lib/dlc';
 import { useDlcScope } from '@/lib/dlc-scope';
+import { useT } from '@/lib/i18n/locale';
 import {
   type InventoryTableType,
   TABLE_PLACEMENT_TYPE,
@@ -131,6 +132,7 @@ function MapRightRail({
   playerPin: MapPin | null;
   slotConnected: boolean;
 }) {
+  const t = useT();
   const [controlsOpen, setControlsOpen] = useState(defaultControlsOpen);
   const [nearbyOpen, setNearbyOpen] = useState(false);
   return (
@@ -144,7 +146,7 @@ function MapRightRail({
           size='icon'
           aria-label={nearbyOpen ? 'Hide nearby items' : 'Show nearby items'}
           aria-expanded={nearbyOpen}
-          title='Nearby items'
+          title={t('Nearby items')}
           className={cn('pointer-events-auto', OVERLAY_BUTTON)}
           onClick={() => setNearbyOpen((o) => !o)}
         >
@@ -155,7 +157,7 @@ function MapRightRail({
           size='icon'
           aria-label={controlsOpen ? 'Hide map controls' : 'Show map controls'}
           aria-expanded={controlsOpen}
-          title='Map controls'
+          title={t('Map controls')}
           className={cn('pointer-events-auto', OVERLAY_BUTTON)}
           onClick={() => setControlsOpen((o) => !o)}
         >
@@ -173,7 +175,7 @@ function MapRightRail({
           )}
         >
           <div>
-            <PanelLabel>Layers</PanelLabel>
+            <PanelLabel>{t('Layers')}</PanelLabel>
             <div className='flex flex-col gap-1.5'>
               {Arr.map(LAYER_META, ({ key, label, icon: Icon, color }) => (
                 <label
@@ -195,7 +197,7 @@ function MapRightRail({
             </div>
           </div>
           <div className='border-t border-border pt-2.5'>
-            <PanelLabel>Quick select</PanelLabel>
+            <PanelLabel>{t('Quick select')}</PanelLabel>
             <div className='flex flex-col gap-0.5'>
               <Button
                 variant='ghost'
@@ -203,7 +205,8 @@ function MapRightRail({
                 className='w-full justify-start font-normal'
                 onClick={() => onQuickSelect('grace', true)}
               >
-                <MapPinIcon className='text-amber-400' /> Discovered Graces
+                <MapPinIcon className='text-amber-400' />
+                {t('Discovered Graces')}
               </Button>
               <Button
                 variant='ghost'
@@ -211,7 +214,8 @@ function MapRightRail({
                 className='w-full justify-start font-normal'
                 onClick={() => onQuickSelect('grace', false)}
               >
-                <MapPinIcon /> Undiscovered Graces
+                <MapPinIcon />
+                {t('Undiscovered Graces')}
               </Button>
               <Button
                 variant='ghost'
@@ -219,7 +223,8 @@ function MapRightRail({
                 className='w-full justify-start font-normal'
                 onClick={() => onQuickSelect('boss', true)}
               >
-                <SkullIcon /> Completed Bosses
+                <SkullIcon />
+                {t('Completed Bosses')}
               </Button>
               <Button
                 variant='ghost'
@@ -227,7 +232,8 @@ function MapRightRail({
                 className='w-full justify-start font-normal'
                 onClick={() => onQuickSelect('boss', false)}
               >
-                <SkullIcon /> Incomplete Bosses
+                <SkullIcon />
+                {t('Incomplete Bosses')}
               </Button>
             </div>
           </div>
@@ -254,6 +260,7 @@ function MapRightRail({
  * Collapses to a small "Legend" pill (the mobile default).
  */
 function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
+  const t = useT();
   const [open, setOpen] = useState(defaultOpen);
   if (!open) {
     return (
@@ -264,7 +271,8 @@ function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
           className={OVERLAY_BUTTON}
           onClick={() => setOpen(true)}
         >
-          <MapPinGlyph className='size-3.5 text-amber-400' filled /> Legend
+          <MapPinGlyph className='size-3.5 text-amber-400' filled />
+          {t('Legend')}
         </Button>
       </div>
     );
@@ -278,12 +286,12 @@ function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
     >
       <button
         type='button'
-        aria-label='Collapse legend'
+        aria-label={t('Collapse legend')}
         className='mb-1.5 flex w-full cursor-pointer items-center justify-between gap-6'
         onClick={() => setOpen(false)}
       >
         <span className='text-[11px] font-semibold tracking-wide uppercase'>
-          Legend
+          {t('Legend')}
         </span>
         <ChevronDownIcon className='size-3.5' />
       </button>
@@ -568,6 +576,7 @@ const byPinCountDesc = Order.flip(
 );
 
 export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
+  const t = useT();
   const mounted = useHydrated();
   const manifestResult = useAtomValue(mapManifestAtom);
   const manifest = manifestResult.pipe(AsyncResult.value, Option.getOrNull);
@@ -792,7 +801,7 @@ export function MapSection({ embedded = false }: { embedded?: boolean } = {}) {
                 variant='outline'
                 size='icon'
                 className={OVERLAY_BUTTON}
-                aria-label='Center the map on your character'
+                aria-label={t('Center the map on your character')}
                 disabled={!playerPin}
                 onClick={() => {
                   if (!playerPin) return;

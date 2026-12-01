@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
+import { useT } from '@/lib/i18n/locale';
 
 import { encodeJsonOption } from './common-column-defs';
 import type { DataTableColumn } from './table-hook';
@@ -54,6 +55,7 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
   title,
   options,
 }: DataTableFacetedFilterProps<TData, TValue>) {
+  const t = useT();
   // No `Subscribe` needed despite the `column.get*` reads: the toolbar rebuilds
   // `options` every render and re-renders per table state change (fresh `table`
   // ref), so this component's props always change identity alongside the state.
@@ -78,7 +80,7 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
   const triggerInner = (
     <>
       <PlusCircledIcon className='mr-2 size-4' />
-      {title}
+      {t(title ?? '')}
       {selectedValues.size > 0 && (
         <>
           <Separator orientation='vertical' className='mx-2 h-4' />
@@ -181,7 +183,7 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
                 onClick={clear}
                 className='justify-center text-center'
               >
-                Clear filters
+                {t('Clear filters')}
               </DropdownMenuItem>
             </>
           )}
@@ -212,8 +214,8 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
       {/* The default popup is as wide as its trigger — far too narrow behind a
           short "Map" button for place names — so give it a fixed width. */}
       <ComboboxContent align='start' className='w-72'>
-        <ComboboxInput showTrigger={false} placeholder={title} />
-        <ComboboxEmpty>No results found.</ComboboxEmpty>
+        <ComboboxInput showTrigger={false} placeholder={t(title ?? '')} />
+        <ComboboxEmpty>{t('No results found.')}</ComboboxEmpty>
         <ComboboxList>
           {(option: FacetOption) => (
             <ComboboxItem key={optionKey(option)} value={option}>
@@ -233,7 +235,7 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
               className='w-full justify-center'
               onClick={clear}
             >
-              Clear filters
+              {t('Clear filters')}
             </Button>
           </div>
         )}

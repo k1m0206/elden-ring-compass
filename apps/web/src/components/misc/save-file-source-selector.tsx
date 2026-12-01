@@ -19,6 +19,7 @@ import { useRef, useState } from 'react';
 
 import { useEldenRingSave } from '@/lib/atoms/save';
 import { fileToArrBuffer } from '@/lib/er-save-parser';
+import { useT } from '@/lib/i18n/locale';
 import { encodeToUrl, slotToShareableProgression } from '@/lib/share/encode';
 import { ShareCodecError } from '@/lib/share/types';
 import { cn } from '@/lib/utils';
@@ -70,6 +71,7 @@ export function ShareCharacterButton({
   React.ComponentProps<typeof Button>,
   'className' | 'variant' | 'size'
 >) {
+  const t = useT();
   const slot = useSelectedSlot();
   const [shareUrl, setShareUrl] = useState('');
   const [status, setStatus] = useState<
@@ -118,19 +120,19 @@ export function ShareCharacterButton({
           Match.when('copied', () => (
             <>
               <CheckIcon />
-              Copied share link
+              {t('Copied share link')}
             </>
           )),
           Match.when('building', () => (
             <>
               <CopyIcon />
-              Building link
+              {t('Building link')}
             </>
           )),
           Match.whenOr('idle', 'error', () => (
             <>
               <Share2Icon />
-              Share this character
+              {t('Share this character')}
             </>
           )),
           Match.exhaustive,
@@ -146,7 +148,7 @@ export function ShareCharacterButton({
       )}
       {status === 'error' && (
         <div className='text-[12.5px] text-destructive'>
-          Could not create share link.
+          {t('Could not create share link.')}
         </div>
       )}
     </div>
@@ -161,6 +163,7 @@ export function ShareCharacterButton({
  * a File/URL toggle, a drag-and-drop zone, and read-only reassurances.
  */
 function ConnectSaveContent() {
+  const t = useT();
   const saveFileSource = useAtomValue(saveFileSourceAtom);
   const setSaveFileSource = useAtomSet(saveFileSourceAtom);
   const save = useEldenRingSave();
@@ -196,7 +199,7 @@ function ConnectSaveContent() {
           <SwordIcon className='size-6' />
         </span>
         <DialogTitle className='text-[22px] leading-tight font-bold tracking-tight'>
-          Connect your save
+          {t('Connect your save')}
         </DialogTitle>
         <DialogDescription className='leading-relaxed'>
           Personalize the Compass — boss progression, owned items, character
@@ -218,14 +221,14 @@ function ConnectSaveContent() {
           value='file'
         >
           <FileCheckIcon className='size-3.5' />
-          Upload File
+          {t('Upload File')}
         </ToggleGroupItem>
         <ToggleGroupItem
           className='gap-1.5 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground'
           value='url'
         >
           <LinkIcon className='size-3.5' />
-          Local URL
+          {t('Local URL')}
         </ToggleGroupItem>
       </ToggleGroup>
 
@@ -244,7 +247,8 @@ function ConnectSaveContent() {
                   setSaveFileSource(undefined);
                 }}
               >
-                <EditIcon /> Change
+                <EditIcon />
+                {t('Change')}
               </Button>
             </div>
           ) : (
@@ -276,7 +280,7 @@ function ConnectSaveContent() {
                   <UploadCloudIcon className='size-[22px]' />
                 </span>
                 <span className='text-[15px] font-semibold'>
-                  Drop your save here, or click to browse
+                  {t('Drop your save here, or click to browse')}
                 </span>
                 <span className='font-mono text-xs text-muted-foreground'>
                   ER0000.sl2
@@ -285,7 +289,7 @@ function ConnectSaveContent() {
               <input
                 ref={fileRef}
                 type='file'
-                aria-label='Upload Elden Ring save file'
+                aria-label={t('Upload Elden Ring save file')}
                 className='hidden'
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -300,7 +304,7 @@ function ConnectSaveContent() {
             rel='noreferrer'
             href='https://store.steampowered.com/account/remotestorageapp/?appid=1245620'
           >
-            Download save from Steam Cloud
+            {t('Download save from Steam Cloud')}
           </a>
           <p className='font-mono text-[11.5px] leading-relaxed text-muted-foreground'>
             %AppData%\EldenRing\YOUR_STEAM_ID\ER0000.sl2
@@ -323,15 +327,18 @@ function ConnectSaveContent() {
               setSaveFileSource({ url: urlInput });
             }}
           >
-            <LinkIcon /> Connect &amp; start polling
+            <LinkIcon />
+            {t('Connect & start polling')}
           </Button>
           <details className='text-muted-foreground'>
             <summary className='cursor-pointer text-[12.5px] underline-offset-2 hover:text-foreground'>
-              How do I host my save locally?
+              {t('How do I host my save locally?')}
             </summary>
             <div className='mt-2 flex flex-col gap-2'>
               <p className='text-[12.5px]'>
-                Run this in PowerShell, then enter the url it serves above:
+                {t(
+                  'Run this in PowerShell, then enter the url it serves above:',
+                )}
               </p>
               <CodeSnippet>
                 {`cd (Join-Path "C:\\Users\\$env:USERNAME\\AppData\\Roaming\\EldenRing" (Get-ChildItem "C:\\Users\\$env:USERNAME\\AppData\\Roaming\\EldenRing" -Directory | Select-Object -First 1).Name) ; npx http-server -p 8080 --cors -c-1`}
@@ -367,7 +374,7 @@ function ConnectSaveContent() {
             setSaveFileSource({ url: SAMPLE_SAVE_URL });
           }}
         >
-          Use a sample save →
+          {t('Use a sample save →')}
         </DialogClose>
         <DialogClose
           render={
@@ -382,6 +389,7 @@ function ConnectSaveContent() {
 }
 
 function ConnectStatusLine() {
+  const t = useT();
   const save = useEldenRingSave();
   return (
     <ClientOnly>
@@ -394,7 +402,8 @@ function ConnectStatusLine() {
         </div>
       ) : save.isSuccess ? (
         <div className='flex items-center gap-1.5 text-[13px] text-green-500'>
-          <CheckIcon className='size-4' /> Save connected
+          <CheckIcon className='size-4' />
+          {t('Save connected')}
         </div>
       ) : null}
     </ClientOnly>
@@ -406,12 +415,14 @@ export function ConnectSaveButton({
   children,
   ...buttonProps
 }: React.ComponentProps<typeof Button>) {
+  const t = useT();
   return (
     <Dialog>
       <DialogTrigger render={<Button {...buttonProps} />}>
         {children ?? (
           <>
-            <FileCheckIcon /> Connect a save
+            <FileCheckIcon />
+            {t('Connect a save')}
           </>
         )}
       </DialogTrigger>
@@ -427,6 +438,7 @@ export function DisconnectButton({
   className,
   ...props
 }: React.ComponentProps<typeof Button>) {
+  const t = useT();
   const setSaveFileSource = useAtomSet(saveFileSourceAtom);
   const saveFileSource = useAtomValue(saveFileSourceAtom);
   const navigate = useNavigate();
@@ -434,7 +446,7 @@ export function DisconnectButton({
     <Button
       variant='ghost'
       size='icon-sm'
-      title='Disconnect save'
+      title={t('Disconnect save')}
       onClick={() => {
         setSaveFileSource(undefined);
         if (isSharedSource(saveFileSource)) {
@@ -451,7 +463,7 @@ export function DisconnectButton({
       {...props}
     >
       <UnplugIcon />
-      <span className='sr-only'>Disconnect save</span>
+      <span className='sr-only'>{t('Disconnect save')}</span>
     </Button>
   );
 }
@@ -464,6 +476,7 @@ export function DisconnectButton({
  * If the save has a single slot, the trigger renders as a static identity card.
  */
 export function SlotSwitcher() {
+  const t = useT();
   const { data } = useEldenRingSave();
   const slot = useSelectedSlot();
   const [slotIndex, setSlotIndex] = useSlotSelection();
@@ -482,7 +495,7 @@ export function SlotSwitcher() {
             render={
               <SidebarMenuButton
                 size='lg'
-                aria-label='Switch save slot'
+                aria-label={t('Switch save slot')}
                 className='data-disabled:opacity-100 data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
               />
             }
@@ -514,7 +527,7 @@ export function SlotSwitcher() {
                 {/* Label must live inside a group/radio-group — Base UI's
                     MenuGroupContext requirement. */}
                 <DropdownMenuLabel className='text-xs text-muted-foreground'>
-                  Save slots
+                  {t('Save slots')}
                 </DropdownMenuLabel>
                 {/* Keyed/valued by slot index — character names can repeat (#10). */}
                 {Arr.map(data.slots, (s, i) => (

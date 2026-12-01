@@ -3,6 +3,7 @@ import { Array as Arr } from 'effect';
 import { useDataTableData } from '@/lib/data-table-data';
 import { inDlcScope } from '@/lib/dlc';
 import { useDlcScope } from '@/lib/dlc-scope';
+import { useT } from '@/lib/i18n/locale';
 import { realmLabels } from '@/lib/map-affine';
 import type { eventsDbView } from '@/lib/vm/events';
 
@@ -27,6 +28,7 @@ import {
 type Grace = ReturnType<typeof eventsDbView>[0];
 
 export function GracesDataTable() {
+  const t = useT();
   // `eventsDbView` carries graces + bosses (it feeds the map pins). Bosses have a
   // dedicated, richer route (/bosses), so this table is graces-only.
   const items = Arr.filter(
@@ -42,9 +44,9 @@ export function GracesDataTable() {
   return (
     <Card className='flex min-h-0 w-full flex-1 flex-col'>
       <CardHeader className='shrink-0'>
-        <CardTitle>Sites of Grace</CardTitle>
+        <CardTitle>{t('Sites of Grace')}</CardTitle>
         <CardDescription>
-          Graces discovered across the Lands Between
+          {t('Graces discovered across the Lands Between')}
           <br />
           {litCount} / {scoped.length}
           <br />

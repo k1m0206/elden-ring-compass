@@ -11,6 +11,7 @@ import {
 } from '@/lib/boss-meta';
 import { inDlcScope } from '@/lib/dlc';
 import { useDlcScope } from '@/lib/dlc-scope';
+import { useT } from '@/lib/i18n/locale';
 import { type MasterPixel, mapRealm, realmLabels } from '@/lib/map-affine';
 import { bossFlagToPixel } from '@/lib/vm/map-pins';
 import { wikiNameForBoss } from '@/lib/wiki';
@@ -99,6 +100,7 @@ const renderRunesCell = ({ row }: { row: DataTableRow<BossRow> }) => (
  * Category column the wiki classification, and Reward/Runes what the kill grants.
  */
 export function BossesDataTable() {
+  const t = useT();
   const slot = useSelectedSlot();
   const connected = !!slot;
   const { scope } = useDlcScope();
@@ -180,7 +182,7 @@ export function BossesDataTable() {
   return (
     <Card className='w-full'>
       <CardHeader>
-        <CardTitle>All Bosses</CardTitle>
+        <CardTitle>{t('All Bosses')}</CardTitle>
         <CardDescription>
           {connected
             ? `${defeatedCount} / ${scoped.length} - (${Math.round((defeatedCount / scoped.length) * 100)}% defeated)`

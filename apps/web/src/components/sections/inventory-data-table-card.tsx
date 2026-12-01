@@ -49,6 +49,7 @@ import { showAffinityVariantsAtom } from '@/lib/atoms/weapons';
 import { useDataTableData } from '@/lib/data-table-data';
 import { inDlcScope } from '@/lib/dlc';
 import { useDlcScope } from '@/lib/dlc-scope';
+import { useT } from '@/lib/i18n/locale';
 import {
   type CATALOG,
   type ItemStatus,
@@ -118,6 +119,7 @@ function CategoryPicker({
   onSelect: (k: InventoryTableType) => void;
   allTables: ReturnType<typeof useInventoryTables>;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -125,20 +127,20 @@ function CategoryPicker({
         render={
           <button
             type='button'
-            aria-label='Select item category'
+            aria-label={t('Select item category')}
             className='inline-flex items-center gap-2 text-2xl font-semibold tracking-tight outline-none'
           />
         }
       >
-        {TABLE_LABEL[table]}
+        {t(TABLE_LABEL[table])}
         <ChevronsUpDownIcon className='size-5 opacity-50' />
       </PopoverTrigger>
       <PopoverContent align='start' className='w-80 p-1'>
         <div className='flex max-h-[60vh] flex-col overflow-y-auto'>
           {Arr.map(INV_GROUPS, (group) => (
-            <div key={group.label} className='pb-1'>
+            <div key={t(group.label)} className='pb-1'>
               <div className='px-2 py-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase'>
-                {group.label}
+                {t(group.label)}
               </div>
               {Arr.map(group.keys, (key) => {
                 const Icon = CAT_ICON[key];
@@ -161,7 +163,9 @@ function CategoryPicker({
                     )}
                   >
                     <Icon className='size-[15px] shrink-0 opacity-70' />
-                    <span className='flex-1 text-left'>{TABLE_LABEL[key]}</span>
+                    <span className='flex-1 text-left'>
+                      {t(TABLE_LABEL[key])}
+                    </span>
                     <span className='font-mono text-[11px] text-muted-foreground'>
                       {owned}/{total} (
                       {total > 0 ? Math.round((owned / total) * 100) : 0}%)
@@ -182,6 +186,7 @@ export function InventoryDataTableCard({
 }: {
   table: InventoryTableType;
 }) {
+  const t = useT();
   // Category selection is the URL now (route param) — the picker navigates between
   // the per-category routes rather than writing a persisted atom.
   const navigate = useNavigate();
@@ -258,9 +263,12 @@ export function InventoryDataTableCard({
           />
           <span className='text-sm text-muted-foreground'>
             {ownedCount} / {scoped.length} (
-            {((ownedCount / scoped.length) * 100).toFixed(0)}% owned)
+            {((ownedCount / scoped.length) * 100).toFixed(0)}% {t('owned')})
             {collapsible && !showVariants && hiddenVariantCount > 0 && (
-              <> · {hiddenVariantCount} affinity variants hidden</>
+              <>
+                {' '}
+                · {hiddenVariantCount} {t('affinity variants hidden')}
+              </>
             )}
           </span>
         </div>
@@ -293,7 +301,7 @@ export function InventoryDataTableCard({
                   setShowVariants(checked);
                 }}
               />
-              Show affinity variants
+              {t('Show affinity variants')}
             </Label>
           )}
         </div>

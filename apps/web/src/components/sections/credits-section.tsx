@@ -3,6 +3,7 @@ import { ExternalLinkIcon, HandshakeIcon } from 'lucide-react';
 
 import { GithubIcon } from '@/components/shell/github-icon';
 import { REPO_URL } from '@/components/shell/nav';
+import { useT } from '@/lib/i18n/locale';
 
 /**
  * Credits & Acknowledgements — a first-class page (not a footer scrap) thanking
@@ -160,6 +161,7 @@ function MentionPill({ item }: { item: Mention }) {
 }
 
 export function CreditsSection() {
+  const t = useT();
   return (
     <div className='flex max-w-3xl flex-col gap-6'>
       {/* Hero */}
@@ -169,7 +171,7 @@ export function CreditsSection() {
         </span>
         <div>
           <h3 className='mb-1.5 text-lg font-semibold tracking-tight'>
-            Standing on the shoulders of the Tarnished
+            {t('Standing on the shoulders of the Tarnished')}
           </h3>
           <p className='max-w-[62ch] text-[13.5px] leading-relaxed text-pretty text-muted-foreground'>
             Compass exists because the community reverse-engineered the save
@@ -183,7 +185,7 @@ export function CreditsSection() {
       {/* Built on — ranked dependencies */}
       <section className='flex flex-col gap-2'>
         <div className='text-[10.5px] font-bold tracking-wider text-muted-foreground uppercase'>
-          Built on
+          {t('Built on')}
         </div>
         <div className='flex flex-col gap-2'>
           {Arr.map(CORE, (item) => (
@@ -195,7 +197,7 @@ export function CreditsSection() {
       {/* Also referenced — compact link list */}
       <section className='flex flex-col gap-2.5'>
         <div className='text-[10.5px] font-bold tracking-wider text-muted-foreground uppercase'>
-          Also referenced
+          {t('Also referenced')}
         </div>
         <div className='flex flex-wrap gap-1.5'>
           {Arr.map(MENTIONS, (item) => (

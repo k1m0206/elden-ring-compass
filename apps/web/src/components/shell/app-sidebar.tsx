@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 
 import { DarkModeToggle } from '@/components/misc/dark-mode-toggle';
+import { LocaleToggle } from '@/components/misc/locale-toggle';
 import {
   ConnectSaveButton,
   DisconnectButton,
@@ -43,6 +44,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Spinner } from '@/components/ui/spinner';
+import { useT } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 import {
   isSampleSource,
@@ -75,6 +77,7 @@ function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 export function AppSidebar() {
+  const t = useT();
   const pathname = useLocation({ select: (l) => l.pathname });
   // When the desktop rail is collapsed to icons, a collapsible group's sub-menu
   // is hidden — so its trigger would only toggle an invisible panel. In that
@@ -128,19 +131,21 @@ export function AppSidebar() {
             <h1 className='truncate text-sm font-bold tracking-tight'>
               Elden Ring Compass
             </h1>
-            <p className='text-[11px] text-muted-foreground'>Save Parser</p>
+            <p className='text-[11px] text-muted-foreground'>
+              {t('Save Parser')}
+            </p>
           </div>
-          <DarkModeToggle
-            size='icon-sm'
-            className='ml-auto group-data-[collapsible=icon]:hidden'
-          />
+          <div className='ml-auto flex items-center gap-1 group-data-[collapsible=icon]:hidden'>
+            <LocaleToggle />
+            <DarkModeToggle size='icon-sm' />
+          </div>
         </div>
       </SidebarHeader>
 
       <SidebarContent>
         {/* Primary nav */}
         <SidebarGroup>
-          <SidebarGroupLabel>Explore</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('Explore')}</SidebarGroupLabel>
           <SidebarMenu>
             {Arr.map(NAV, (item) => {
               const Icon = item.icon;
@@ -168,7 +173,7 @@ export function AppSidebar() {
                       render={
                         <SidebarMenuButton
                           isActive={sectionActive}
-                          tooltip={item.label}
+                          tooltip={t(item.label)}
                           // Collapsed rail: navigate to the section (the parent
                           // route redirects to its default sub-route) since the
                           // sub-menu can't expand. Expanded: plain toggle.
@@ -181,7 +186,7 @@ export function AppSidebar() {
                       }
                     >
                       <Icon />
-                      <span>{item.label}</span>
+                      <span>{t(item.label)}</span>
                       <ChevronRightIcon className='ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90 group-data-[collapsible=icon]:hidden' />
                     </CollapsibleTrigger>
                     <CollapsibleContent>
@@ -200,7 +205,7 @@ export function AppSidebar() {
                                 />
                               }
                             >
-                              <span>{child.label}</span>
+                              <span>{t(child.label)}</span>
                               <Spinner className='ml-auto hidden size-3.5 group-data-transitioning/navlink:block' />
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
@@ -215,7 +220,7 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton
                     isActive={sectionActive}
-                    tooltip={item.label}
+                    tooltip={t(item.label)}
                     render={
                       <Link
                         to={item.to}
@@ -225,10 +230,10 @@ export function AppSidebar() {
                     }
                   >
                     <NavIcon icon={Icon} />
-                    <span>{item.label}</span>
+                    <span>{t(item.label)}</span>
                     {item.preview === true && (
                       <span className='ml-auto text-[10px] font-semibold tracking-wide text-muted-foreground/80 uppercase group-data-[collapsible=icon]:hidden'>
-                        Preview
+                        {t('Preview')}
                       </span>
                     )}
                   </SidebarMenuButton>
@@ -245,28 +250,28 @@ export function AppSidebar() {
               <SidebarMenuButton
                 size='sm'
                 isActive={pathname === '/credits'}
-                tooltip='Acknowledgments'
+                tooltip={t('Acknowledgments')}
                 render={<Link to='/credits' className='group/navlink' />}
               >
                 <NavIcon icon={HandshakeIcon} />
-                <span>Acknowledgments</span>
+                <span>{t('Acknowledgments')}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton
                 size='sm'
-                tooltip='Open source on GitHub'
+                tooltip={t('Open source on GitHub')}
                 render={
                   <a
                     href={REPO_URL}
                     target='_blank'
                     rel='noreferrer'
-                    aria-label='Open source on GitHub'
+                    aria-label={t('Open source on GitHub')}
                   />
                 }
               >
                 <GithubIcon />
-                <span>Open source on GitHub</span>
+                <span>{t('Open source on GitHub')}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -312,14 +317,18 @@ export function AppSidebar() {
                 </span>
               )}
               <span className='font-semibold'>
-                {isSample ? 'Sample save' : isShared ? 'Shared link' : 'Live'}
+                {isSample
+                  ? t('Sample save')
+                  : isShared
+                    ? t('Shared link')
+                    : 'Live'}
               </span>
               <span className='truncate text-muted-foreground'>
                 {isSample
-                  ? '· demo data'
+                  ? t('· demo data')
                   : isShared
-                    ? '· read-only'
-                    : '· synced'}
+                    ? t('· read-only')
+                    : t('· synced')}
               </span>
               <DisconnectButton className='-mr-1 ml-auto size-6 text-muted-foreground hover:text-foreground' />
             </div>
@@ -334,10 +343,12 @@ export function AppSidebar() {
               </Avatar>
               <div className='min-w-0 leading-tight'>
                 <div className='truncate text-[13px] font-semibold'>
-                  {loadingSave ? 'Loading save…' : 'No save loaded'}
+                  {loadingSave ? t('Loading save…') : t('No save loaded')}
                 </div>
                 <div className='truncate text-[11px] text-muted-foreground'>
-                  {loadingSave ? 'Parsing your character' : 'Browsing as guest'}
+                  {loadingSave
+                    ? t('Parsing your character')
+                    : t('Browsing as guest')}
                 </div>
               </div>
             </div>
@@ -347,7 +358,7 @@ export function AppSidebar() {
               <ConnectSaveButton className='w-full justify-center group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-0!'>
                 <FileCheckIcon />
                 <span className='group-data-[collapsible=icon]:hidden'>
-                  Connect a save
+                  {t('Connect a save')}
                 </span>
               </ConnectSaveButton>
             )}

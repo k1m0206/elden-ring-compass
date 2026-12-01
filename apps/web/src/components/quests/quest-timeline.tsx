@@ -6,6 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { useT } from '@/lib/i18n/locale';
 import {
   type Choice,
   type Detour,
@@ -205,6 +206,7 @@ function DetourBlock({
   detour: Detour;
   ctx: TimelineContext;
 }) {
+  const t = useT();
   const states = Arr.map(flatten(detour.steps).steps, (s) =>
     stateOf(ctx, s.id),
   );
@@ -244,7 +246,7 @@ function DetourBlock({
           <ChevronRightIcon className='mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-90' />
           <span className='flex min-w-0 flex-col gap-0.5'>
             <span className='text-sm'>
-              <span className='text-muted-foreground'>Optional:</span>{' '}
+              <span className='text-muted-foreground'>{t('Optional:')}</span>{' '}
               {detour.label}
               <span className='text-muted-foreground'> — {detour.reward}</span>
             </span>
@@ -291,12 +293,13 @@ function ChoiceBlock({
   choice: Choice;
   ctx: TimelineContext;
 }) {
+  const t = useT();
   const chosenId = ctx.progress.chosen.get(choice.id);
   const pending = ctx.decisionByChoice.get(choice.id);
   return (
     <li className='flex flex-col gap-2 rounded-lg border border-border p-3'>
       <span className='text-sm'>
-        <span className='font-semibold'>Choose one:</span> {choice.label}
+        <span className='font-semibold'>{t('Choose one:')}</span> {choice.label}
       </span>
       <div className='flex flex-col gap-3'>
         {Arr.map(choice.paths, (p) => (

@@ -35,6 +35,31 @@ import type {
   RowData,
   Table,
 } from '@tanstack/react-table';
+import { Predicate, String as Str } from 'effect';
+
+import { gameName, gameValue } from '@/lib/i18n/game-text';
+
+/**
+ * `includesString`, but the Chinese rendering counts too: the tables display Chinese
+ * names and facet values (`gameName` / `gameTerm`), so typing 直剑 in the toolbar search —
+ * or 尸山血海 — has to find the rows whose *English* value is what's stored. The stored
+ * value is still matched first, so English search keeps working unchanged.
+ */
+const filterFn_includesStringOrZh: typeof filterFn_includesString = ((
+  row,
+  columnId,
+  filterValue,
+) => {
+  if (filterFn_includesString(row, columnId, filterValue)) return true;
+  const value = row.getValue(columnId);
+  if (!Predicate.isString(value)) return false;
+  const needle = Str.toLowerCase(Str.trim(String(filterValue ?? '')));
+  if (needle === '') return true;
+  return (
+    Str.includes(needle)(Str.toLowerCase(gameName(value))) ||
+    Str.includes(needle)(Str.toLowerCase(gameValue(value)))
+  );
+}) as typeof filterFn_includesString;
 
 // TanStack Table v9 treats features as tree-shakeable plugins: only what's registered
 // here ships in the bundle. This is the exact set the shared `DataTable` uses — no
@@ -62,7 +87,7 @@ const dataTableFeatures = tableFeatures({
     arrIncludes: filterFn_arrIncludes,
     equals: filterFn_equals,
     inDateRange: filterFn_inDateRange,
-    includesString: filterFn_includesString,
+    includesString: filterFn_includesStringOrZh,
     inNumberRange: filterFn_inNumberRange,
     weakEquals: filterFn_weakEquals,
   },

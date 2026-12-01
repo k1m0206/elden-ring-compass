@@ -8,6 +8,7 @@ import { CircleDotIcon, StarIcon, SwordIcon } from 'lucide-react';
 
 import { REPO_URL } from '@/components/shell/nav';
 import { appRuntime } from '@/lib/atoms/runtime';
+import { useT } from '@/lib/i18n/locale';
 import { equipmentDbView } from '@/lib/vm/equipement';
 import { eventsDbView } from '@/lib/vm/events';
 import { inventoryDbView } from '@/lib/vm/inventory';
@@ -19,6 +20,7 @@ import { Button } from './ui/button';
 import { Spinner } from './ui/spinner';
 
 export function Footer() {
+  const t = useT();
   const stars = useGithubStars();
   return (
     <footer className='flex flex-col gap-4 border-t border-border px-4 pt-6 pb-7 md:px-7'>
@@ -45,7 +47,7 @@ export function Footer() {
                 href={`${REPO_URL}/stargazers`}
                 target='_blank'
                 rel='noreferrer'
-                aria-label='Star on GitHub'
+                aria-label={t('Star on GitHub')}
               />
             }
           >
@@ -66,12 +68,12 @@ export function Footer() {
                 href={`${REPO_URL}/issues/new`}
                 target='_blank'
                 rel='noreferrer'
-                aria-label='Open an issue'
+                aria-label={t('Open an issue')}
               />
             }
           >
             <CircleDotIcon />
-            Open an issue
+            {t('Open an issue')}
           </Button>
           <CopySaveAsJsonButton />
         </div>
@@ -79,16 +81,16 @@ export function Footer() {
 
       <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground'>
         <span className='flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1'>
-          Read-only · your save never leaves your device
+          {t('Read-only · your save never leaves your device')}
         </span>
         <Link
           to='/credits'
           className='font-medium text-foreground underline underline-offset-2 hover:decoration-2'
         >
-          See all credits &amp; acknowledgements
+          {t('See all credits & acknowledgements')}
         </Link>
         <span className='size-[3px] rounded-full bg-muted-foreground/50' />
-        <span>Not affiliated with FromSoftware or Bandai Namco.</span>
+        <span>{t('Not affiliated with FromSoftware or Bandai Namco.')}</span>
       </div>
     </footer>
   );

@@ -9,6 +9,7 @@ import {
   scaleUpgradeLevel,
 } from '@/lib/ar';
 import { type BuildArchetype, weaponScalesWith } from '@/lib/build-archetypes';
+import { useT } from '@/lib/i18n/locale';
 import {
   bestAffinityPerWeapon,
   type RatedWeapon,
@@ -66,6 +67,7 @@ export function WeaponArTable({
   archetype?: BuildArchetype | undefined;
   ownedById: ReadonlyMap<number, number>;
 }) {
+  const t = useT();
   const hasSave = ownedById.size > 0;
 
   const [upgrade, setUpgrade] = useState(MAX_UPGRADE_LEVEL);
@@ -147,7 +149,7 @@ export function WeaponArTable({
   return (
     <Card className='w-full'>
       <CardHeader>
-        <CardTitle>Weapon AR Calculator</CardTitle>
+        <CardTitle>{t('Weapon AR Calculator')}</CardTitle>
         <CardDescription>
           {rows.length} {ownedOnly ? 'owned armaments' : 'weapons'} ranked by
           Attack Rating at the target attributes
@@ -172,7 +174,7 @@ export function WeaponArTable({
           </div>
           <Input
             className='max-w-xs'
-            placeholder='Search weapons by name or id…'
+            placeholder={t('Search weapons by name or id…')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -185,7 +187,7 @@ export function WeaponArTable({
                 setTwoHanding(c);
               }}
             />
-            Two-handed
+            {t('Two-handed')}
           </Label>
           {archetype && (
             <Label className='flex items-center gap-2 text-sm'>
@@ -206,7 +208,7 @@ export function WeaponArTable({
                 setShowVariants(c);
               }}
             />
-            Show every affinity
+            {t('Show every affinity')}
           </Label>
           {hasSave && (
             <Label className='flex items-center gap-2 text-sm'>
@@ -216,7 +218,7 @@ export function WeaponArTable({
                   setOwnedOnly(c);
                 }}
               />
-              Only weapons I own
+              {t('Only weapons I own')}
             </Label>
           )}
         </div>

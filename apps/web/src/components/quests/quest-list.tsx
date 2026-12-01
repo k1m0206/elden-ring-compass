@@ -10,6 +10,7 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useT } from '@/lib/i18n/locale';
 import type { QuestProgress } from '@/lib/quests/progress';
 import {
   matchesSearch,
@@ -39,6 +40,7 @@ export function QuestList({
   connected: boolean;
   className?: string;
 }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const countOf = (k: OutcomeKey) =>
@@ -52,7 +54,7 @@ export function QuestList({
 
   return (
     <nav
-      aria-label='Questlines'
+      aria-label={t('Questlines')}
       className={cn('flex min-h-0 flex-col gap-3', className)}
     >
       <InputGroup>
@@ -60,8 +62,8 @@ export function QuestList({
           <SearchIcon />
         </InputGroupAddon>
         <InputGroupInput
-          aria-label='Search questlines'
-          placeholder='Search NPCs…'
+          aria-label={t('Search questlines')}
+          placeholder={t('Search NPCs…')}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -71,7 +73,7 @@ export function QuestList({
 
       {connected && (
         <ToggleGroup
-          aria-label='Filter by outcome'
+          aria-label={t('Filter by outcome')}
           variant='outline'
           size='sm'
           spacing={1}
@@ -111,7 +113,7 @@ export function QuestList({
         ))}
         {rows.length === 0 && (
           <li className='px-2 py-6 text-center text-sm text-muted-foreground'>
-            No questlines match.
+            {t('No questlines match.')}
           </li>
         )}
       </ul>
@@ -128,6 +130,7 @@ function QuestRow({
   active: boolean;
   connected: boolean;
 }) {
+  const t = useT();
   const { quest } = progress;
   const warnings = warningSummary(progress);
   const pct =
@@ -152,7 +155,7 @@ function QuestRow({
           {quest.isDlc && <DlcTag />}
           {connected && warnings.active > 0 && (
             <span
-              title='Something here needs attention'
+              title={t('Something here needs attention')}
               className='ml-auto size-2 shrink-0 rounded-full bg-amber-500'
             />
           )}

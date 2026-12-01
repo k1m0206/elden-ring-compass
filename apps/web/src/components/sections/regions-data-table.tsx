@@ -1,6 +1,7 @@
 import { Array as Arr } from 'effect';
 
 import { useDataTableData } from '@/lib/data-table-data';
+import { useT } from '@/lib/i18n/locale';
 import type { regionsDbView } from '@/lib/vm/regions';
 
 import { commonAccessorColumnDef } from '../data-table/common-column-defs';
@@ -18,13 +19,14 @@ import {
 type Region = ReturnType<typeof regionsDbView>[0];
 
 export function RegionsDataTable() {
+  const t = useT();
   const items = useDataTableData('regions');
 
   const ownedCount = Arr.filter(items, (item) => item.found).length;
   return (
     <Card className='w-full'>
       <CardHeader>
-        <CardTitle>Regions</CardTitle>
+        <CardTitle>{t('Regions')}</CardTitle>
         <CardDescription>
           {ownedCount} / {items.length}
           <br />

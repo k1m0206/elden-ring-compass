@@ -8,6 +8,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { useT } from '@/lib/i18n/locale';
 import { Outcome, type QuestProgress, StepState } from '@/lib/quests/progress';
 import {
   type DeadlineEntry,
@@ -37,6 +38,7 @@ export function UpNextPanel({
 }: {
   quests: ReadonlyArray<QuestProgress>;
 }) {
+  const t = useT();
   const split = splitDeadlines(quests);
   const soon = Arr.take(split.soon, SOON_SHOWN);
   const later = [...Arr.drop(split.soon, SOON_SHOWN), ...split.later];
@@ -59,15 +61,15 @@ export function UpNextPanel({
           className='flex items-center gap-2 text-base font-semibold'
         >
           <CompassIcon className='size-4 text-muted-foreground' />
-          Up next
+          {t('Up next')}
         </h2>
         <p className='text-xs text-muted-foreground'>
-          Your next steps, and anything you could miss if you move on.
+          {t('Your next steps, and anything you could miss if you move on.')}
         </p>
       </header>
 
       {Arr.isReadonlyArrayNonEmpty(hostile) && (
-        <Group title='Hostile'>
+        <Group title={t('Hostile')}>
           {Arr.map(hostile, (q) => (
             <li key={q.id} className='text-sm'>
               <QuestLink id={q.id}>{q.npc}</QuestLink>{' '}
@@ -80,7 +82,7 @@ export function UpNextPanel({
       )}
 
       {Arr.isReadonlyArrayNonEmpty(soon) && (
-        <Group title='You could miss'>
+        <Group title={t('You could miss')}>
           {Arr.map(soon, (g) => (
             <DeadlineItem key={g.key} group={g} />
           ))}
@@ -88,7 +90,7 @@ export function UpNextPanel({
       )}
 
       {Arr.isReadonlyArrayNonEmpty(decisions) && (
-        <Group title='Choices ahead'>
+        <Group title={t('Choices ahead')}>
           {Arr.map(decisions, (d) => (
             <DecisionItem key={`${d.quest.id}/${d.choice}`} decision={d} />
           ))}
@@ -96,7 +98,7 @@ export function UpNextPanel({
       )}
 
       {Arr.isReadonlyArrayNonEmpty(next) && (
-        <Group title='Next steps'>
+        <Group title={t('Next steps')}>
           {Arr.map(Arr.take(next, NEXT_SHOWN), (n) => (
             <NextItem key={`${n.quest.id}/${n.step.id}`} item={n} />
           ))}
@@ -108,7 +110,7 @@ export function UpNextPanel({
         hostile.length === 0 &&
         next.length === 0 && (
           <p className='text-sm text-muted-foreground'>
-            Nothing pressing in the questlines shown.
+            {t('Nothing pressing in the questlines shown.')}
           </p>
         )}
 
@@ -120,14 +122,14 @@ export function UpNextPanel({
           </CollapsibleTrigger>
           <CollapsibleContent className='mt-3 flex flex-col gap-4'>
             {Arr.isReadonlyArrayNonEmpty(moreNext) && (
-              <Group title='More next steps'>
+              <Group title={t('More next steps')}>
                 {Arr.map(moreNext, (n) => (
                   <NextItem key={`${n.quest.id}/${n.step.id}`} item={n} />
                 ))}
               </Group>
             )}
             {Arr.isReadonlyArrayNonEmpty(later) && (
-              <Group title='Further down the line'>
+              <Group title={t('Further down the line')}>
                 {Arr.map(later, (g) => (
                   <DeadlineItem key={g.key} group={g} />
                 ))}

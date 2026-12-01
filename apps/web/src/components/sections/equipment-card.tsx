@@ -1,5 +1,7 @@
 import { Array as Arr } from 'effect';
 
+import { gameName } from '@/lib/i18n/game-text';
+import { useT } from '@/lib/i18n/locale';
 import { equipmentDbView } from '@/lib/vm/equipement';
 import { useSelectedSlot } from '@/stores/slot-selection-store';
 
@@ -22,10 +24,10 @@ function ArmamentRow({
 }) {
   return (
     <div className='flex flex-col'>
-      <span className='text-sm'>{item.name}</span>
+      <span className='text-sm'>{gameName(item.name)}</span>
       {item.ashOfWar.id !== 0 && (
         <span className='text-xs text-muted-foreground'>
-          Ash of War: {item.ashOfWar.name}
+          Ash of War: {gameName(item.ashOfWar.name)}
         </span>
       )}
     </div>
@@ -47,6 +49,7 @@ function GearRow({ label, name }: { label: string; name: string }) {
  * the long-dormant `equipmentDbView`; the Ash of War line is the new bit.
  */
 export function EquipmentCard() {
+  const t = useT();
   const slot = useSelectedSlot();
   const eq = equipmentDbView(slot);
 
@@ -65,56 +68,62 @@ export function EquipmentCard() {
     ({ item }) => isEquipped(item),
   );
   const armor = [
-    ['Head', eq.head],
-    ['Chest', eq.chest],
-    ['Arms', eq.arms],
-    ['Legs', eq.legs],
+    [t('Head'), eq.head],
+    [t('Chest'), eq.chest],
+    [t('Arms'), eq.arms],
+    [t('Legs'), eq.legs],
   ] as const;
   const talismans = Arr.filter(eq.talismans, isEquipped);
 
   return (
     <Card className='min-w-64'>
       <CardHeader>
-        <CardTitle>Equipment</CardTitle>
-        <CardDescription>Equipped loadout</CardDescription>
+        <CardTitle>{t('Equipment')}</CardTitle>
+        <CardDescription>{t('Equipped loadout')}</CardDescription>
       </CardHeader>
       <CardContent className='flex flex-col gap-3'>
         <div className='flex flex-col gap-1'>
           <div className='text-xs font-medium text-muted-foreground'>
-            Armaments
+            {t('Armaments')}
           </div>
           {armaments.length > 0 ? (
             Arr.map(armaments, ({ slot: armSlot, item }) => (
               <ArmamentRow key={armSlot} item={item} />
             ))
           ) : (
-            <span className='text-sm text-muted-foreground'>None equipped</span>
+            <span className='text-sm text-muted-foreground'>
+              {t('None equipped')}
+            </span>
           )}
         </div>
         <Separator />
         <div className='flex flex-col gap-1'>
-          <div className='text-xs font-medium text-muted-foreground'>Armor</div>
+          <div className='text-xs font-medium text-muted-foreground'>
+            {t('Armor')}
+          </div>
           {Arr.map(armor, ([label, piece]) => (
             <GearRow
               key={label}
               label={label}
-              name={isEquipped(piece) ? piece.name : '—'}
+              name={isEquipped(piece) ? gameName(piece.name) : '—'}
             />
           ))}
         </div>
         <Separator />
         <div className='flex flex-col gap-1'>
           <div className='text-xs font-medium text-muted-foreground'>
-            Talismans ({talismans.length}/{eq.talisman_count})
+            {t('Talismans')} ({talismans.length}/{eq.talisman_count})
           </div>
           {talismans.length > 0 ? (
             Arr.map(talismans, (item) => (
               <span key={item.id} className='text-sm'>
-                {item.name}
+                {gameName(item.name)}
               </span>
             ))
           ) : (
-            <span className='text-sm text-muted-foreground'>None equipped</span>
+            <span className='text-sm text-muted-foreground'>
+              {t('None equipped')}
+            </span>
           )}
         </div>
       </CardContent>

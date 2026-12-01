@@ -6,6 +6,7 @@ import {
 import { Option, Schema } from 'effect';
 import { useEffect } from 'react';
 
+import { useT } from '@/lib/i18n/locale';
 import { decodeFromUrl } from '@/lib/share/decode';
 
 type ShareSearchParams = {
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/share')({
 });
 
 function SharePage() {
+  const t = useT();
   const { d } = useSearch({ from: '/share' });
   const navigate = useNavigate();
   const error =
@@ -42,7 +44,7 @@ function SharePage() {
     return (
       <div className='flex flex-1 flex-col items-center justify-center gap-4 p-8'>
         <div className='text-lg font-semibold text-destructive'>
-          Failed to load shared progression
+          {t('Failed to load shared progression')}
         </div>
         <p className='text-muted-foreground'>{error}</p>
         <button
@@ -50,7 +52,7 @@ function SharePage() {
           onClick={() => navigate({ to: '/' })}
           className='rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90'
         >
-          Go to Home
+          {t('Go to Home')}
         </button>
       </div>
     );
@@ -58,7 +60,9 @@ function SharePage() {
 
   return (
     <div className='flex flex-1 items-center justify-center'>
-      <div className='text-muted-foreground'>Loading shared progression...</div>
+      <div className='text-muted-foreground'>
+        {t('Loading shared progression...')}
+      </div>
     </div>
   );
 }

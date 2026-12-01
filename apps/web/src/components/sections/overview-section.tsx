@@ -13,6 +13,8 @@ import {
 import type { ReactNode } from 'react';
 
 import { goodsByName } from '@/lib/game-data';
+import { gameName } from '@/lib/i18n/game-text';
+import { useT } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 import { eventsDbView } from '@/lib/vm/events';
 import {
@@ -98,6 +100,7 @@ function Tile({
 
 /** Empty state — connect hero + locked tiles, shown when no save is loaded. */
 function OverviewEmpty() {
+  const t = useT();
   return (
     <>
       <div className='flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-8 text-center'>
@@ -105,7 +108,7 @@ function OverviewEmpty() {
           <SwordIcon className='size-7' />
         </span>
         <h3 className='text-xl font-semibold tracking-tight'>
-          Track your journey
+          {t('Track your journey')}
         </h3>
         <p className='max-w-xl text-sm leading-relaxed text-muted-foreground'>
           Connect a save file and this becomes your personal run dashboard —
@@ -120,7 +123,8 @@ function OverviewEmpty() {
             render={<Link to='/' />}
             nativeButton={false}
           >
-            <MapIcon /> Explore the map
+            <MapIcon />
+            {t('Explore the map')}
           </Button>
         </div>
       </div>
@@ -128,28 +132,28 @@ function OverviewEmpty() {
         <Tile
           locked
           icon={SkullIcon}
-          label='Bosses Defeated'
+          label={t('Bosses Defeated')}
           value='—'
           sub='Connect to track'
         />
         <Tile
           locked
           icon={SwordIcon}
-          label='Rune Level'
+          label={t('Rune Level')}
           value='—'
           sub='Connect to track'
         />
         <Tile
           locked
           icon={PackageIcon}
-          label='Items Collected'
+          label={t('Items Collected')}
           value='—'
           sub='Connect to track'
         />
         <Tile
           locked
           icon={CoinsIcon}
-          label='Runes Held'
+          label={t('Runes Held')}
           value='—'
           sub='Connect to track'
         />
@@ -159,6 +163,7 @@ function OverviewEmpty() {
 }
 
 export function OverviewSection() {
+  const t = useT();
   const slot = useSelectedSlot();
 
   if (!slot) return <OverviewEmpty />;
@@ -311,10 +316,10 @@ export function OverviewSection() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Flasks</CardTitle>
+          <CardTitle>{t('Flasks')}</CardTitle>
           <CardDescription>
-            {flasks.totalCharges} / {MAX_FLASK_CHARGES} charges · +
-            {flasks.level} / +{MAX_FLASK_LEVEL} · physick crystal tears
+            {flasks.totalCharges} / {MAX_FLASK_CHARGES} {t('charges')} · +
+            {flasks.level} / +{MAX_FLASK_LEVEL} · {t('physick crystal tears')}
           </CardDescription>
         </CardHeader>
         <CardContent className='flex flex-col gap-1'>
@@ -325,12 +330,12 @@ export function OverviewSection() {
               right now. */}
           <FlaskItem
             item={flasks.crimson.item}
-            detail={`${flasks.crimson.charges.toString()} charges`}
+            detail={`${flasks.crimson.charges.toString()} ${t('charges')}`}
           />
           <Separator />
           <FlaskItem
             item={flasks.cerulean.item}
-            detail={`${flasks.cerulean.charges.toString()} charges`}
+            detail={`${flasks.cerulean.charges.toString()} ${t('charges')}`}
           />
           <Separator />
           <FlaskItem
@@ -365,7 +370,7 @@ export function OverviewSection() {
 
       <Card className='overflow-hidden'>
         <CardHeader>
-          <CardTitle>Upgrade Materials</CardTitle>
+          <CardTitle>{t('Upgrade Materials')}</CardTitle>
           <CardDescription>
             {maxPowerMaterialOwned} / 31 - (
             {Math.round((maxPowerMaterialOwned / 31) * 100)}%) Max Power
@@ -496,7 +501,11 @@ export function OverviewSection() {
                                     className='size-40'
                                     alt={item?.name ?? ''}
                                   />
-                                  <p className='text-lg'>{item?.name}</p>
+                                  <p className='text-lg'>
+                                    {item?.name === undefined
+                                      ? undefined
+                                      : gameName(item.name)}
+                                  </p>
                                   {bellLocation && (
                                     <>
                                       <br />
@@ -537,6 +546,7 @@ export function OverviewSection() {
  * the physick come from this set, so it sits with the flasks.
  */
 function WondrousPhysick() {
+  const t = useT();
   const slot = useSelectedSlot();
   const quantityById = slot
     ? goodsQuantityById(slot)
@@ -563,7 +573,9 @@ function WondrousPhysick() {
               className='size-8'
             />
           )}
-          <span className='text-sm font-medium'>Flask of Wondrous Physick</span>
+          <span className='text-sm font-medium'>
+            {t('Flask of Wondrous Physick')}
+          </span>
         </div>
         <span className='text-sm text-muted-foreground tabular-nums'>
           {ownedCount} / {tears.length}
@@ -598,7 +610,7 @@ function WondrousPhysick() {
                   alt=''
                   className='size-28'
                 />
-                <p className='text-center'>{tear.name}</p>
+                <p className='text-center'>{gameName(tear.name)}</p>
                 <p className='text-xs text-muted-foreground'>
                   {inFlask
                     ? 'Mixed into the flask'
@@ -631,7 +643,7 @@ function FlaskItem({
     <div className='flex items-center justify-between gap-10 rounded-lg transition-colors hover:bg-muted/50'>
       <TooltipImg imgSrc={imgSrc} thumbSrc={itemIconThumbUrl(item.icon)} />
       <div className='flex flex-col items-end gap-1 p-2'>
-        <p>{item.name}</p>
+        <p>{gameName(item.name)}</p>
         <p className='text-sm text-muted-foreground'>{detail}</p>
         {meter}
       </div>

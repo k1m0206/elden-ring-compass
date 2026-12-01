@@ -1,5 +1,6 @@
 import { Array as Arr } from 'effect';
 
+import { useT } from '@/lib/i18n/locale';
 import { activeEffectsDbView } from '@/lib/vm/active-effects';
 import { useSelectedSlot } from '@/stores/slot-selection-store';
 
@@ -20,6 +21,7 @@ const fmtTime = (t: number) => (t > 0 ? `${Math.round(t)}s` : '—');
  * (mostly nested-leaf SpEffects, see the VM) are summarized as an unlabeled count.
  */
 export function ActiveEffectsCard() {
+  const t = useT();
   const slot = useSelectedSlot();
   const effects = activeEffectsDbView(slot);
   const labeled = Arr.filter(effects, (e) => e.label !== null);
@@ -28,7 +30,7 @@ export function ActiveEffectsCard() {
   return (
     <Card className='min-w-56'>
       <CardHeader>
-        <CardTitle>Active Effects</CardTitle>
+        <CardTitle>{t('Active Effects')}</CardTitle>
         <CardDescription>
           {effects.length} active
           {unlabeled > 0 ? ` · ${unlabeled} unlabeled` : ''}

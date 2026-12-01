@@ -1,6 +1,6 @@
 import type { RowData } from '@tanstack/react-table';
 import { Subscribe } from '@tanstack/react-table';
-import { Array as Arr, Match } from 'effect';
+import { Array as Arr, Match, Predicate } from 'effect';
 import {
   ArrowDown as ArrowDownIcon,
   ArrowLeft as ArrowLeftIcon,
@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useT } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 
 import type { DataTableColumn, DataTableInstance } from './table-hook';
@@ -35,11 +36,18 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
   className,
   table,
 }: DataTableColumnHeaderProps<TData, TValue>) {
+  const t = useT();
   if (!column.getCanSort()) {
-    return <div className={cn(className)}>{title}</div>;
+    return (
+      <div className={cn(className)}>
+        {Predicate.isString(title) ? t(title) : title}
+      </div>
+    );
   }
 
-  const headerTitle = title ?? column.id;
+  const headerTitle = Predicate.isString(title)
+    ? t(title)
+    : (title ?? column.id);
 
   // This component renders through a header context, where `column`/`table` are
   // stable references — the React Compiler may memoize it across table state
@@ -87,7 +95,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                   }}
                 >
                   <ArrowUpIcon className='mr-2 size-3.5 text-muted-foreground/70' />
-                  Asc
+                  {t('Asc')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
@@ -95,7 +103,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                   }}
                 >
                   <ArrowDownIcon className='mr-2 size-3.5 text-muted-foreground/70' />
-                  Desc
+                  {t('Desc')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -104,7 +112,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
                   }}
                 >
                   <EyeNoneIcon className='mr-2 size-3.5 text-muted-foreground/70' />
-                  Hide
+                  {t('Hide')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <div className='flex'>

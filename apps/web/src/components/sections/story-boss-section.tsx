@@ -16,6 +16,8 @@ import {
 } from '@/lib/boss-meta';
 import { inDlcScope } from '@/lib/dlc';
 import { useDlcScope } from '@/lib/dlc-scope';
+import { gameName } from '@/lib/i18n/game-text';
+import { useT } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 import { bossPinByFlag } from '@/lib/vm/map-pins';
 import { wikiPageUrl } from '@/lib/wiki';
@@ -152,17 +154,19 @@ const CATEGORY_GUIDE: { kind: BossBadge; desc: string; href: string }[] = [
 
 /** Top-of-page explainer: what the category badges mean, with links to the wiki. */
 function CategoryGuide() {
+  const t = useT();
   return (
     <div className='rounded-xl border border-border bg-muted/30 p-4'>
       <div className='mb-2.5 flex items-center justify-between gap-2'>
-        <h3 className='text-sm font-semibold'>Boss categories</h3>
+        <h3 className='text-sm font-semibold'>{t('Boss categories')}</h3>
         <a
           href={WIKI.bosses}
           target='_blank'
           rel='noreferrer'
           className='flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground'
         >
-          Elden Ring Wiki <ExternalLinkIcon className='size-3' />
+          {t('Elden Ring Wiki')}
+          <ExternalLinkIcon className='size-3' />
         </a>
       </div>
       <div className='grid gap-x-5 gap-y-2.5 sm:grid-cols-3'>
@@ -193,15 +197,18 @@ function CategoryGuide() {
 
 /** The status key (pin / defeat state) shown above the gallery. */
 function Legend({ connected }: { connected?: boolean }) {
+  const t = useT();
   return (
     <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground'>
       <span className='flex items-center gap-1.5'>
-        <MapPinGlyph className='size-3 text-amber-300' filled /> Pinned on map
+        <MapPinGlyph className='size-3 text-amber-300' filled />
+        {t('Pinned on map')}
       </span>
       {connected === true && (
         <>
           <span className='flex items-center gap-1.5'>
-            <span className='size-2.5 rounded-sm bg-green-400' /> Defeated
+            <span className='size-2.5 rounded-sm bg-green-400' />
+            {t('Defeated')}
           </span>
           <span className='flex items-center gap-1.5'>
             <span className='size-2.5 rounded-sm bg-muted-foreground' />{' '}
@@ -289,7 +296,7 @@ function BossCell({
 
         <div className='relative flex w-full flex-col gap-0.5 p-3 pr-7'>
           <span className='text-sm leading-tight font-semibold text-stone-50 [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]'>
-            {boss.name}
+            {gameName(boss.name)}
           </span>
           {boss.note !== undefined && boss.note !== '' && (
             <span className='text-[11px] leading-tight text-stone-300/70'>
@@ -299,7 +306,7 @@ function BossCell({
         </div>
       </TooltipTrigger>
       <TooltipContent className='flex max-w-60 flex-col gap-1'>
-        <p className='text-sm font-semibold'>{boss.name}</p>
+        <p className='text-sm font-semibold'>{gameName(boss.name)}</p>
         <BossBadges badges={boss.badges} />
         {connected && (
           <span

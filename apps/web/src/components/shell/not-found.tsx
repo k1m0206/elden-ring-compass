@@ -2,6 +2,7 @@ import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import { ArrowLeftIcon, CompassIcon, MapIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n/locale';
 
 /**
  * App-wide 404 — the router's `defaultNotFoundComponent` (see router.tsx).
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
  * attempted path and a way back.
  */
 export function NotFound() {
+  const t = useT();
   const router = useRouter();
   // `useLocation` is safe here (unlike `useLoaderData`); surface the path the
   // user actually tried so a mistyped/stale link is obvious.
@@ -24,10 +26,10 @@ export function NotFound() {
 
       <div className='flex flex-col items-center gap-2'>
         <span className='text-xs font-semibold tracking-[0.3em] text-muted-foreground uppercase'>
-          Error 404
+          {t('Error 404')}
         </span>
         <h1 className='text-3xl font-bold tracking-tight md:text-4xl'>
-          Lost in the Lands Between
+          {t('Lost in the Lands Between')}
         </h1>
         <p className='max-w-md text-sm leading-relaxed text-muted-foreground md:text-base'>
           This path isn&apos;t on the map — it may have been moved, renamed, or
@@ -43,7 +45,7 @@ export function NotFound() {
       <div className='flex flex-wrap items-center justify-center gap-2'>
         <Button render={<Link to='/' />} nativeButton={false}>
           <MapIcon />
-          Return to the map
+          {t('Return to the map')}
         </Button>
         <Button
           variant='outline'
@@ -52,7 +54,7 @@ export function NotFound() {
           }}
         >
           <ArrowLeftIcon />
-          Go back
+          {t('Go back')}
         </Button>
       </div>
     </div>

@@ -5,6 +5,8 @@ import { CheckIcon, ExternalLinkIcon, XIcon } from 'lucide-react';
 
 import { DlcTag } from '@/components/misc/dlc-tag';
 import { DLC_SCOPE_LABEL } from '@/lib/dlc';
+import { gameName, gameValue } from '@/lib/i18n/game-text';
+import { tNow } from '@/lib/i18n/locale';
 import { wikiPageUrl } from '@/lib/wiki';
 
 import { DataTableColumnHeader } from './data-table-column-header';
@@ -51,9 +53,11 @@ export const commonPinColumnDef = <T extends RowData>(
                 onToggle={() => {
                   table.toggleAllPageRowsSelected(!all);
                 }}
-                title={all ? 'Unpin this page' : 'Pin all on this page'}
+                title={
+                  all ? tNow('Unpin this page') : tNow('Pin all on this page')
+                }
               />
-              <span className='sr-only'>Pin</span>
+              <span className='sr-only'>{tNow('Pin')}</span>
             </div>
           );
         }}
@@ -173,7 +177,7 @@ export const multiValueColumnDef = <T extends RowData>(
 ): DataTableColumnDef<T> =>
   commonAccessorColumnDef(
     columnHelper,
-    (row: T) => Arr.join(values(row), ', '),
+    (row: T) => Arr.join(Arr.map(values(row), gameValue), ', '),
     label,
     {
       id: label,
@@ -221,7 +225,7 @@ export const renderNameCell = <
   row: DataTableRow<T>;
 }) => (
   <div className='flex items-center gap-1.5'>
-    <span>{row.original.name}</span>
+    <span>{gameName(row.original.name)}</span>
     {row.original.isDlc && <DlcTag />}
   </div>
 );
@@ -239,20 +243,21 @@ export const commonAccessorColumnDef = <T extends RowData>(
     ),
     cell: (cell) => {
       const value = cell.renderValue();
-      const renderValue =
-        Predicate.isString(value) || Predicate.isNumber(value) ? (
-          value
-        ) : Predicate.isNullish(value) ? (
-          'NA'
-        ) : Predicate.isBoolean(value) ? (
-          value ? (
-            <CheckIcon className='size-4 text-green-300' />
-          ) : (
-            <XIcon className='size-4 text-red-300' />
-          )
+      const renderValue = Predicate.isString(value) ? (
+        gameValue(value)
+      ) : Predicate.isNumber(value) ? (
+        value
+      ) : Predicate.isNullish(value) ? (
+        'NA'
+      ) : Predicate.isBoolean(value) ? (
+        value ? (
+          <CheckIcon className='size-4 text-green-300' />
         ) : (
-          Option.getOrUndefined(encodeJsonOption(value))
-        );
+          <XIcon className='size-4 text-red-300' />
+        )
+      ) : (
+        Option.getOrUndefined(encodeJsonOption(value))
+      );
       return <div>{renderValue}</div>;
     },
     filterFn: defaultFacetedFilterFn,

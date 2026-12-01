@@ -1,9 +1,12 @@
 import { CopyIcon } from 'lucide-react';
 import { useRef } from 'react';
 
+import { useT } from '@/lib/i18n/locale';
+
 import { Button } from '../ui/button';
 
 export function CodeSnippet({ children }: { children: string }) {
+  const t = useT();
   const codeRef = useRef<HTMLPreElement>(null);
   return (
     <div className='relative rounded-lg bg-gray-950 p-4 font-mono text-gray-50'>
@@ -21,7 +24,7 @@ export function CodeSnippet({ children }: { children: string }) {
         }}
       >
         <CopyIcon className='size-5' />
-        <span className='sr-only'>Copy code</span>
+        <span className='sr-only'>{t('Copy code')}</span>
       </Button>
     </div>
   );

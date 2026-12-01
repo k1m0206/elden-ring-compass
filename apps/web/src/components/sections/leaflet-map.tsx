@@ -37,6 +37,8 @@ import {
   useMapEvents,
 } from 'react-leaflet';
 
+import { gameName } from '@/lib/i18n/game-text';
+import { useT } from '@/lib/i18n/locale';
 import {
   MAP_TILES_BASE,
   type MapManifest,
@@ -282,7 +284,7 @@ const bloodstainRecoveredIcon = divIcon({
 function PinTooltipBody({ pin }: { pin: MapPin }) {
   return (
     <span>
-      <strong>{pin.name}</strong>
+      <strong>{gameName(pin.name)}</strong>
       {pin.status !== undefined && pin.status !== '' && (
         <span className='opacity-70'> · {pin.status}</span>
       )}
@@ -304,6 +306,7 @@ function PinCoords({ pin }: { pin: MapPin }) {
  * shared faded coords line; the middle rows are the enriched, type-specific meta.
  */
 function PinPopupBody({ pin }: { pin: MapPin }) {
+  const t = useT();
   // Bosses and items have a reliably-named wiki page (validated by
   // scripts/wiki-link-check.ts); graces often don't, and player/bloodstain
   // markers have nothing to look up. Item pins use the pre-resolved `wikiName`
@@ -315,7 +318,7 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
   );
   return (
     <div className='space-y-1 select-text'>
-      <strong className='block'>{pin.name}</strong>
+      <strong className='block'>{gameName(pin.name)}</strong>
 
       {pin.kind === 'boss' && (
         <>
@@ -324,7 +327,9 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
               {Arr.join(pin.badges, ' · ')}
             </p>
           )}
-          {pin.area !== undefined && pin.area !== '' && <p>{pin.area}</p>}
+          {pin.area !== undefined && pin.area !== '' && (
+            <p>{gameName(pin.area)}</p>
+          )}
           {pin.reward && (
             <p className='flex items-center gap-1.5'>
               {pin.reward.iconUrl !== undefined &&
@@ -335,7 +340,7 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
                     className='size-5 shrink-0'
                   />
                 )}
-              <span>{pin.reward.name}</span>
+              <span>{gameName(pin.reward.name)}</span>
             </p>
           )}
         </>
@@ -362,7 +367,7 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
       )}
 
       {pin.kind === 'player' && (
-        <p className='opacity-80'>Your current position</p>
+        <p className='opacity-80'>{t('Your current position')}</p>
       )}
 
       {pin.kind === 'bloodstain' &&
@@ -384,7 +389,8 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
           rel='noreferrer'
           className='flex w-fit items-center gap-1 text-[11px]'
         >
-          Elden Ring Wiki <ExternalLinkIcon className='size-3' />
+          {t('Elden Ring Wiki')}
+          <ExternalLinkIcon className='size-3' />
         </a>
       )}
 

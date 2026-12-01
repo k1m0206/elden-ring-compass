@@ -8,6 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { useT } from '@/lib/i18n/locale';
 import { type EndingProgress, EndingState } from '@/lib/quests/endings';
 import { npcName } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
@@ -63,13 +64,14 @@ export function EndingsSection({
   /** Questline ids the detail view can show (written, in scope). */
   linkable: ReadonlySet<string>;
 }) {
+  const t = useT();
   return (
     <section aria-labelledby='endings-heading' className='flex flex-col gap-2'>
       <h2
         id='endings-heading'
         className='text-[11px] font-bold tracking-wider text-muted-foreground uppercase'
       >
-        Endings
+        {t('Endings')}
       </h2>
       <ul className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6'>
         {Arr.map(endings, (e) => {

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { DlcTag } from '@/components/misc/dlc-tag';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { useT } from '@/lib/i18n/locale';
 import { Outcome, type QuestProgress, Warning } from '@/lib/quests/progress';
 import { questRewards } from '@/lib/quests/rewards';
 import {
@@ -26,6 +27,7 @@ export function QuestDetail({
   progress: QuestProgress;
   connected: boolean;
 }) {
+  const t = useT();
   const { quest, outcome } = progress;
   const deadlines = deadlinesOf(progress);
   const rewards = questRewards(quest);
@@ -69,7 +71,7 @@ export function QuestDetail({
         {connected && progress.total > 0 && (
           <Progress
             value={Math.round((progress.done / progress.total) * 100)}
-            aria-label='Questline progress'
+            aria-label={t('Questline progress')}
             className='max-w-xs items-center gap-2'
           >
             <span className='order-last text-xs whitespace-nowrap text-muted-foreground'>
@@ -81,7 +83,7 @@ export function QuestDetail({
 
       <CardContent className='flex flex-col gap-4'>
         {connected && Outcome.$is('LockedOut')(outcome) && (
-          <Note tone='danger' title='This questline can’t be finished'>
+          <Note tone='danger' title={t('This questline can’t be finished')}>
             {outcome.reason}
             {outcome.step !== undefined &&
               ` — “${stepLabel(quest, outcome.step)}” can no longer happen.`}
@@ -89,7 +91,9 @@ export function QuestDetail({
         )}
         {connected && hostile && (
           <Note tone='next' title={`${quest.npc} is hostile`}>
-            Absolve the sin at the Church of Vows to continue the questline.
+            {t(
+              'Absolve the sin at the Church of Vows to continue the questline.',
+            )}
           </Note>
         )}
         <RewardsSection progress={progress} connected={connected} />

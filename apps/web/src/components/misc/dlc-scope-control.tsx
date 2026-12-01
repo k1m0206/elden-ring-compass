@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/tooltip';
 import { DLC_SCOPE_LABEL, DlcScope } from '@/lib/dlc';
 import { useDlcScope } from '@/lib/dlc-scope';
+import { useT } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 
 const isDlcScope = Schema.is(DlcScope);
@@ -48,12 +49,13 @@ function DlcStatus({ started }: { started: boolean }) {
  * quick-select. Defaults from the save until the viewer picks one.
  */
 export function DlcScopeControl() {
+  const t = useT();
   const { scope, setScope, started, isAutomatic } = useDlcScope();
   return (
     <div className='flex shrink-0 items-center gap-2'>
       {started !== undefined && <DlcStatus started={started} />}
       <ToggleGroup
-        aria-label='Content shown'
+        aria-label={t('Content shown')}
         variant='outline'
         size='sm'
         value={[scope]}
@@ -71,7 +73,7 @@ export function DlcScopeControl() {
             }`}
             className='px-2 text-xs aria-pressed:border-primary/60 aria-pressed:bg-primary/10 aria-pressed:text-foreground'
           >
-            {o.label}
+            {t(o.label)}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

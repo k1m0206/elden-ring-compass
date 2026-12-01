@@ -4,6 +4,8 @@ import { X as Cross2Icon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { gameValue } from '@/lib/i18n/game-text';
+import { useT } from '@/lib/i18n/locale';
 
 import {
   CONTENT_COLUMN_ID,
@@ -24,6 +26,7 @@ type DataTableToolbarProps<TData extends RowData> = {
 export function DataTableToolbar<TData extends RowData>({
   table,
 }: DataTableToolbarProps<TData>) {
+  const t = useT();
   // The Content filter is the top bar's base game / DLC scope (see
   // `useDlcScopeFilterLink`), an app-wide setting: Reset leaves it alone, and
   // it alone doesn't count as "filtered".
@@ -36,7 +39,7 @@ export function DataTableToolbar<TData extends RowData>({
     <div className='flex items-center justify-between'>
       <div className='mr-10 flex flex-1 flex-wrap items-center gap-2'>
         <Input
-          placeholder='Search'
+          placeholder={t('Search')}
           value={
             (table.getColumn('Name')?.getFilterValue() as string | undefined) ??
             ''
@@ -78,7 +81,7 @@ export function DataTableToolbar<TData extends RowData>({
             );
             const options = Arr.map(entries, ([value, total]) => ({
               label: Predicate.isString(value)
-                ? value
+                ? gameValue(value)
                 : Predicate.isNullish(value)
                   ? 'NA'
                   : Option.getOrElse(encodeJsonOption(value), () => 'NA'),
@@ -89,7 +92,11 @@ export function DataTableToolbar<TData extends RowData>({
               <DataTableFacetedFilter
                 key={column.id}
                 column={column}
-                title={column.columnDef.id}
+                title={
+                  Predicate.isString(column.columnDef.header)
+                    ? column.columnDef.header
+                    : column.columnDef.id
+                }
                 options={options}
               />
             );
@@ -105,7 +112,7 @@ export function DataTableToolbar<TData extends RowData>({
             }}
             className='h-8 px-2 lg:px-3'
           >
-            Reset
+            {t('Reset')}
             <Cross2Icon className='ml-2 size-4' />
           </Button>
         )}

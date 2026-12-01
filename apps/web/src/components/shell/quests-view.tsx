@@ -7,6 +7,7 @@ import { EndingsSection } from '@/components/quests/endings-section';
 import { QuestDetail } from '@/components/quests/quest-detail';
 import { QuestList } from '@/components/quests/quest-list';
 import { UpNextPanel } from '@/components/quests/up-next-panel';
+import { useT } from '@/lib/i18n/locale';
 import { useQuestCompass } from '@/lib/quests/use-quest-progress';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +21,7 @@ import { cn } from '@/lib/utils';
  * first questline.
  */
 export function QuestsView({ quest }: { quest: string | undefined }) {
+  const t = useT();
   const { connected, shown, endings } = useQuestCompass();
   const picked = Arr.findFirst(shown, (p) => p.quest.id === quest);
   const selected = Option.isSome(picked) ? picked : Arr.head(shown);
@@ -35,7 +37,7 @@ export function QuestsView({ quest }: { quest: string | undefined }) {
             <ListChecksIcon className='size-4' />
           </span>
           <span className='min-w-0 flex-1'>
-            <span className='font-medium'>Questline guide.</span>{' '}
+            <span className='font-medium'>{t('Questline guide.')}</span>{' '}
             <span className='text-muted-foreground'>
               Connect a save to see where you are in each questline and what you
               could miss if you move on.
@@ -73,13 +75,14 @@ export function QuestsView({ quest }: { quest: string | undefined }) {
               search={{}}
               className='flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground lg:hidden'
             >
-              <ArrowLeftIcon className='size-4' /> All questlines
+              <ArrowLeftIcon className='size-4' />
+              {t('All questlines')}
             </Link>
           )}
           {Option.match(selected, {
             onNone: () => (
               <p className='text-sm text-muted-foreground'>
-                No questlines in this scope yet.
+                {t('No questlines in this scope yet.')}
               </p>
             ),
             onSome: (p) => (

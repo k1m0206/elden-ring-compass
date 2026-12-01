@@ -3,9 +3,11 @@ import { Array as Arr, Order, Record as Rec, String as Str } from 'effect';
 
 import { DarkModeToggle } from '@/components/misc/dark-mode-toggle';
 import { DlcScopeControl } from '@/components/misc/dlc-scope-control';
+import { LocaleToggle } from '@/components/misc/locale-toggle';
 import { ConnectSaveButton } from '@/components/misc/save-file-source-selector';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useT } from '@/lib/i18n/locale';
 import { useSelectedSlot } from '@/stores/slot-selection-store';
 
 import { SECTION_META } from './nav';
@@ -34,6 +36,7 @@ function resolveSectionMeta(pathname: string): { title: string; sub: string } {
 }
 
 export function AppTopBar() {
+  const t = useT();
   const pathname = useLocation({ select: (l) => l.pathname });
   const meta = resolveSectionMeta(pathname);
   const connected = !!useSelectedSlot();
@@ -47,10 +50,10 @@ export function AppTopBar() {
 
       <div className='min-w-0 flex-1'>
         <h2 className='truncate text-lg font-semibold tracking-tight md:text-[22px]'>
-          {meta.title}
+          {t(meta.title)}
         </h2>
         <div className='truncate text-[13px] text-muted-foreground'>
-          {meta.sub}
+          {t(meta.sub)}
         </div>
       </div>
 
@@ -60,6 +63,7 @@ export function AppTopBar() {
           the trigger); these stay surfaced for one-tap access on small screens. */}
       <div className='flex shrink-0 items-center gap-2 md:hidden'>
         {!connected && <ConnectSaveButton variant='outline' size='sm' />}
+        <LocaleToggle />
         <DarkModeToggle />
       </div>
     </div>

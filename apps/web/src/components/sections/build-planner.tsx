@@ -38,6 +38,8 @@ import {
   STAMINA_MAX,
   VAGABOND,
 } from '@/lib/build-stats';
+import { gameName } from '@/lib/i18n/game-text';
+import { useT } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 import { equippedWeaponInfo } from '@/lib/vm/equipped-weapon';
 import { inventoryDbView } from '@/lib/vm/inventory';
@@ -81,6 +83,7 @@ type ArchetypeChoice = BuildArchetypeKey | 'custom';
  * (see docs/projects/calculator.md).
  */
 export function BuildPlannerSection() {
+  const t = useT();
   const slot = useSelectedSlot();
 
   const current = useMemo<Attrs8>(
@@ -248,7 +251,7 @@ export function BuildPlannerSection() {
       {/* Playstyle picker — replaces the old non-interactive "Plan a build" banner. */}
       <Card>
         <CardHeader>
-          <CardTitle>What do you want to play?</CardTitle>
+          <CardTitle>{t('What do you want to play?')}</CardTitle>
           <CardDescription>
             {slot
               ? 'Pre-selected from your save. Pick a playstyle and the advice below retargets to it.'
@@ -277,7 +280,7 @@ export function BuildPlannerSection() {
                   className='gap-1.5 data-[state=on]:border-primary/60 data-[state=on]:bg-primary/10 data-[state=on]:text-foreground'
                 >
                   <Icon className='size-4' />
-                  {a.label}
+                  {t(a.label)}
                 </ToggleGroupItem>
               );
             })}
@@ -285,10 +288,10 @@ export function BuildPlannerSection() {
               value='custom'
               variant='outline'
               size='sm'
-              title='Your own slider build'
+              title={t('Your own slider build')}
               className='data-[state=on]:border-primary/60 data-[state=on]:bg-primary/10 data-[state=on]:text-foreground'
             >
-              Custom
+              {t('Custom')}
             </ToggleGroupItem>
           </ToggleGroup>
           {archetype && (
@@ -330,7 +333,7 @@ export function BuildPlannerSection() {
                 <Muted>
                   Hardest-hitter right now (any build):{' '}
                   <strong className='text-foreground'>
-                    {strongestOwned.name}
+                    {gameName(strongestOwned.name)}
                   </strong>{' '}
                   {strongestOwned.ar} AR at your Lvl {currentLevel}.
                 </Muted>
@@ -351,7 +354,7 @@ export function BuildPlannerSection() {
                   {' '}
                   Your current hardest-hitter is{' '}
                   <strong className='text-foreground'>
-                    {strongestOwned.name}
+                    {gameName(strongestOwned.name)}
                   </strong>{' '}
                   ({strongestOwned.ar} AR).
                 </>
@@ -378,23 +381,25 @@ export function BuildPlannerSection() {
                     : 'top pick for this build'
                 }
               />
-              <Muted>Where to find it on the map is coming next.</Muted>
+              <Muted>{t('Where to find it on the map is coming next.')}</Muted>
             </>
           ) : (
-            <Muted>No unowned weapon scores higher for this build.</Muted>
+            <Muted>
+              {t('No unowned weapon scores higher for this build.')}
+            </Muted>
           )}
         </AdvisorCard>
 
         <AdvisorCard
           icon={<TrendingUpIcon className='size-4' />}
-          title='Next level-up'
+          title={t('Next level-up')}
         >
           <LevelUpAdvice current={current} target={target} />
         </AdvisorCard>
 
         <AdvisorCard
           icon={<RotateCcwIcon className='size-4' />}
-          title='Respec verdict'
+          title={t('Respec verdict')}
         >
           <RespecVerdict
             slot={slot}
@@ -413,7 +418,7 @@ export function BuildPlannerSection() {
         <Card>
           <CardHeader className='flex-row items-start justify-between gap-2 space-y-0'>
             <div>
-              <CardTitle>Target attributes</CardTitle>
+              <CardTitle>{t('Target attributes')}</CardTitle>
               <CardDescription>
                 Ticks mark soft caps.{' '}
                 {archetype
@@ -432,13 +437,14 @@ export function BuildPlannerSection() {
                   : undefined
               }
             >
-              <RefreshCcwIcon /> Reset
+              <RefreshCcwIcon />
+              {t('Reset')}
             </Button>
           </CardHeader>
           <CardContent className='space-y-3.5'>
             {Arr.map(ATTR_META, (m) => (
               <div key={m.key} className='flex items-center gap-3'>
-                <span className='w-24 shrink-0 text-sm'>{m.label}</span>
+                <span className='w-24 shrink-0 text-sm'>{t(m.label)}</span>
                 <div className='relative flex-1'>
                   <Slider
                     min={1}
@@ -468,7 +474,7 @@ export function BuildPlannerSection() {
         <div className='flex flex-col gap-5'>
           <Card>
             <CardHeader>
-              <CardTitle>Derived stats</CardTitle>
+              <CardTitle>{t('Derived stats')}</CardTitle>
               <CardDescription>
                 {slot
                   ? 'Exact from your save (modelled only for stats you change).'
@@ -479,12 +485,12 @@ export function BuildPlannerSection() {
               <DerivedStat label='HP' value={hpVal} ratio={hpVal / HP_MAX} />
               <DerivedStat label='FP' value={fpVal} ratio={fpVal / FP_MAX} />
               <DerivedStat
-                label='Stamina'
+                label={t('Stamina')}
                 value={staminaVal}
                 ratio={staminaVal / STAMINA_MAX}
               />
               <DerivedStat
-                label='Equip Load'
+                label={t('Equip Load')}
                 value={equipLoad(target.endurance)}
                 ratio={equipLoad(target.endurance) / EQUIP_LOAD_MAX}
               />
@@ -493,15 +499,15 @@ export function BuildPlannerSection() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Rune cost</CardTitle>
+              <CardTitle>{t('Rune cost')}</CardTitle>
               <CardDescription>
-                Runes to reach this build (estimate).
+                {t('Runes to reach this build (estimate).')}
               </CardDescription>
             </CardHeader>
             <CardContent className='space-y-3'>
               <div className='flex items-center justify-between'>
                 <span className='text-sm text-muted-foreground'>
-                  Rune Level
+                  {t('Rune Level')}
                 </span>
                 <span className='font-mono text-2xl font-semibold tabular-nums'>
                   {levelTarget}
@@ -510,7 +516,7 @@ export function BuildPlannerSection() {
               <div className='h-px bg-border' />
               <div className='flex items-center justify-between'>
                 <span className='text-sm text-muted-foreground'>
-                  From Level 1
+                  {t('From Level 1')}
                 </span>
                 <span className='font-mono font-semibold tabular-nums'>
                   {runesBetween(1, levelTarget).toLocaleString()}
@@ -538,7 +544,9 @@ export function BuildPlannerSection() {
 
       {/* Rank context + the full ranked table */}
       <div className='flex flex-wrap items-center gap-2'>
-        <span className='text-sm text-muted-foreground'>Rank weapons at</span>
+        <span className='text-sm text-muted-foreground'>
+          {t('Rank weapons at')}
+        </span>
         <ToggleGroup
           spacing={0}
           className='rounded-lg border border-border bg-muted/50 p-0.5'
@@ -553,7 +561,7 @@ export function BuildPlannerSection() {
             size='sm'
             className='rounded-md px-3 text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm'
           >
-            Target build
+            {t('Target build')}
           </ToggleGroupItem>
           <ToggleGroupItem
             value='current'
@@ -561,7 +569,7 @@ export function BuildPlannerSection() {
             disabled={!slot}
             className='rounded-md px-3 text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm'
           >
-            My current stats
+            {t('My current stats')}
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
@@ -632,7 +640,7 @@ function AdvisorLine({
       >
         {lead}{' '}
       </span>
-      <strong className='text-foreground'>{weapon.name}</strong>{' '}
+      <strong className='text-foreground'>{gameName(weapon.name)}</strong>{' '}
       <span className='font-mono text-foreground tabular-nums'>
         {weapon.ar} AR
       </span>
@@ -650,6 +658,7 @@ function LevelUpAdvice({
   current: Attrs8;
   target: Attrs8;
 }) {
+  const t = useT();
   const need = (k: Attr8Key) => Math.max(0, target[k] - current[k]);
   const primary = Arr.sort(
     Arr.filter(OFFENSIVE_KEYS, (k) => target[k] >= 30),
@@ -717,7 +726,7 @@ function LevelUpAdvice({
               key={m.key}
               className='rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-[11px] text-muted-foreground tabular-nums'
             >
-              {m.label} +{need(m.key)}
+              {t(m.label)} +{need(m.key)}
             </span>
           ),
         )}
@@ -747,10 +756,13 @@ function RespecVerdict({
   currentLevel: number;
   levelTarget: number;
 }) {
+  const t = useT();
   if (!slot)
     return (
       <Muted>
-        Connect a save for a respec recommendation tailored to your build.
+        {t(
+          'Connect a save for a respec recommendation tailored to your build.',
+        )}
       </Muted>
     );
 
@@ -799,14 +811,14 @@ function RespecVerdict({
     <>
       {needsRespec ? (
         <p className='text-sm'>
-          <strong className='text-foreground'>Respec worth it.</strong> ~
+          <strong className='text-foreground'>{t('Respec worth it.')}</strong> ~
           {stranded} points sit in {Arr.join(strandedLabels, ' & ')} — stats a{' '}
           {buildLabel} build doesn&apos;t use.
         </p>
       ) : mismatch && equipped ? (
         <p className='text-sm'>
-          <strong className='text-foreground'>Loadout mismatch.</strong> Your{' '}
-          {equipped.name} scales with{' '}
+          <strong className='text-foreground'>{t('Loadout mismatch.')}</strong>{' '}
+          Your {gameName(equipped.name)} scales with{' '}
           {Arr.join(
             Arr.map(
               scaleAttrsOf(equipped.scaling.scaling),
@@ -825,9 +837,9 @@ function RespecVerdict({
         </p>
       ) : (
         <p className='text-sm'>
-          <strong className='text-foreground'>No respec needed.</strong> Your
-          offensive stats already suit a {buildLabel} build. Vigor, Mind &amp;
-          Endurance are your call.
+          <strong className='text-foreground'>{t('No respec needed.')}</strong>{' '}
+          Your offensive stats already suit a {buildLabel} build. Vigor, Mind
+          &amp; Endurance are your call.
         </p>
       )}
       {needsRespec && extraLevels > 0 && (

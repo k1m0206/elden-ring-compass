@@ -136,7 +136,7 @@ export const ZH: Readonly<Record<string, string>> = {
   Effects: '效果',
   Name: '名称',
   Icon: '图标',
-  Wiki: 'Wiki',
+  Wiki: '维基',
   'Allow AOW': '可附战灰',
   Equipped: '已装备',
   Carried: '携带',

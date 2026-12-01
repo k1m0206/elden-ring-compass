@@ -198,22 +198,28 @@ function ExistenceTileLayer({
 }
 
 /**
- * Marker look, by pin kind. Three link types get three SHAPES — a gold teardrop
- * with a flame for graces, a red skull for bosses, a cyan diamond for item
- * pickups — so they stay tellable apart when the map is dense or the reader is
- * colour-blind. Each kind also has a brighter "done" shade (grace discovered /
- * boss defeated / item owned) and a muted "not yet" shade. See the legend in
- * `map-section.tsx`.
+ * Marker look, by pin kind — a round BADGE per kind (dark disc, metal ring, white
+ * glyph), the way the game's own map legend reads: a gold flame for graces, a red
+ * skull for bosses, a cyan diamond for pickups, a purple bubble for NPCs. Shape AND
+ * glyph stay different per kind, so the layers read apart on a dense map and for
+ * colour-blind readers. Each kind also has a muted "not yet" disc (grace not found /
+ * boss not defeated / item not owned), and only pending pins carry the white ring.
+ * See the legend in `map-section.tsx`.
  */
 const PIN_COLOR = {
-  graceOn: '#ecbd4a',
-  graceOff: '#8c7a3e',
-  bossOn: '#e24a4a',
-  bossOff: '#8a4040',
-  itemOn: '#3cbfdb',
-  itemOff: '#356e7a',
-  npc: '#a98bf0',
-  default: '#a89a87',
+  graceOn: '#a97a1f',
+  graceOff: '#6b531f',
+  bossOn: '#8e2525',
+  bossOff: '#5a2a2a',
+  itemOn: '#145e6b',
+  itemOff: '#2a4a52',
+  npc: '#453073',
+  default: '#4a423a',
+  ringGrace: '#f0cd72',
+  ringBoss: '#e6b45c',
+  ringItem: '#79d9ea',
+  ringNpc: '#bda6f2',
+  ringDefault: '#bfae97',
 } as const;
 
 type PinKindShown = 'grace' | 'boss' | 'item' | 'npc' | 'other';
@@ -236,60 +242,67 @@ function categoryColor(kind: string, discovered?: boolean): string {
   return PIN_COLOR.default;
 }
 
-/** Shape geometry per kind: outline path, detail layer, icon box and anchor. */
+/** Badge geometry per kind: disc, ring, white glyph, size and anchor. */
 const PIN_SHAPE: Record<
   PinKindShown,
   {
     size: number;
     anchor: [number, number];
-    /** One closed outline — drawn twice (dark hairline, then the white edge). */
-    outline: string;
-    /** Inner marks (flame, eye sockets, gem) painted on top. */
-    detail: string;
+    /** Disc radius in the 24-unit icon box. */
+    radius: number;
+    /** Metal ring drawn on the disc edge. */
+    ring: string;
+    /** White glyph painted inside the disc (same 24-unit box). */
+    glyph: string;
   }
 > = {
-  // Teardrop with a white flame — the game's own Site-of-Grace silhouette.
+  // Teardrop-flame glyph on a gold badge — the game's Site-of-Grace silhouette.
   grace: {
-    size: 24,
-    anchor: [12, 22],
-    outline: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z',
-    detail:
-      '<path d="M12 5.4c1.6 2.1 2.7 3 2.7 4.6a2.7 2.7 0 1 1-5.4 0c0-1.6 1.1-2.5 2.7-4.6Z" fill="#fff"/>',
+    size: 26,
+    anchor: [13, 13],
+    radius: 9.6,
+    ring: PIN_COLOR.ringGrace,
+    glyph:
+      '<path d="M12 4.6c2.1 2.8 3.6 4.1 3.6 6.3a3.6 3.6 0 1 1-7.2 0c0-2.2 1.5-3.5 3.6-6.3Z" fill="#fff"/>',
   },
-  // Skull — bosses read as a distinct silhouette even at a glance.
+  // Skull glyph on a blood-red badge.
   boss: {
-    size: 24,
-    anchor: [12, 21],
-    outline:
-      'M12 2.8a7.4 7.4 0 0 0-7.4 7.4v3.1c0 1 .5 1.9 1.3 2.4l1.9 1.2c.4.3.7.8.7 1.3v2.1h7v-2.1c0-.5.3-1 .7-1.3l1.9-1.2c.8-.5 1.3-1.4 1.3-2.4V10.2A7.4 7.4 0 0 0 12 2.8Z',
-    detail:
-      '<circle cx="9.1" cy="10.3" r="1.9" fill="#15100c"/>' +
-      '<circle cx="14.9" cy="10.3" r="1.9" fill="#15100c"/>' +
-      '<path d="M10.6 14.6h2.8l-.5 2.2h-1.8z" fill="#15100c"/>',
+    size: 26,
+    anchor: [13, 13],
+    radius: 9.6,
+    ring: PIN_COLOR.ringBoss,
+    glyph:
+      '<path d="M12 4.6a6 6 0 0 0-6 6v2.3c0 .8.4 1.5 1 1.9l1.3.9c.4.2.6.6.6 1v1.6h6.2v-1.6c0-.4.2-.8.6-1l1.3-.9c.6-.4 1-1.1 1-1.9V10.6a6 6 0 0 0-6-6Z" fill="#fff"/>' +
+      '<circle cx="9.7" cy="10.6" r="1.5" fill="#5c1717"/>' +
+      '<circle cx="14.3" cy="10.6" r="1.5" fill="#5c1717"/>' +
+      '<path d="M10.9 14.2h2.2l-.4 1.5h-1.4z" fill="#5c1717"/>',
   },
-  // Diamond — pickups. Centred on the point (no stem), so it never hides the spot.
+  // Diamond glyph on a small teal badge, centred on the pickup itself.
   item: {
-    size: 19,
-    anchor: [9.5, 9.5],
-    outline: 'M12 2.4 21.6 12 12 21.6 2.4 12Z',
-    detail: '<circle cx="12" cy="12" r="2.3" fill="#fff"/>',
+    size: 20,
+    anchor: [10, 10],
+    radius: 7.6,
+    ring: PIN_COLOR.ringItem,
+    glyph: '<path d="M12 6.4 17.6 12 12 17.6 6.4 12Z" fill="#eafcff"/>',
   },
-  // Speech bubble — quest NPCs, placed at the grace their current step points at.
+  // Speech-bubble glyph on a violet badge.
   npc: {
-    size: 24,
-    anchor: [12, 21],
-    outline:
-      'M5 3.6h14a3.4 3.4 0 0 1 3.4 3.4v7a3.4 3.4 0 0 1-3.4 3.4h-6.6L7 21.4v-4H5A3.4 3.4 0 0 1 1.6 14V7A3.4 3.4 0 0 1 5 3.6Z',
-    detail:
-      '<circle cx="9" cy="9.9" r="1.5" fill="#15100c"/>' +
-      '<circle cx="15" cy="9.9" r="1.5" fill="#15100c"/>',
+    size: 26,
+    anchor: [13, 13],
+    radius: 9.6,
+    ring: PIN_COLOR.ringNpc,
+    glyph:
+      '<path d="M7.4 7.2h9.2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4.4l-2.6 2.4v-2.4H7.4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Z" fill="#fff"/>' +
+      '<circle cx="9.9" cy="11.2" r=".95" fill="#453073"/>' +
+      '<circle cx="14.1" cy="11.2" r=".95" fill="#453073"/>',
   },
-  // Anything we don't classify yet — the old neutral teardrop.
+  // Anything we don't classify yet — a neutral badge with a dot.
   other: {
-    size: 22,
-    anchor: [11, 20],
-    outline: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z',
-    detail: '<circle cx="12" cy="10" r="2.6" fill="#fff"/>',
+    size: 24,
+    anchor: [12, 12],
+    radius: 8.8,
+    ring: PIN_COLOR.ringDefault,
+    glyph: '<circle cx="12" cy="12" r="2.6" fill="#fff"/>',
   },
 };
 
@@ -306,15 +319,14 @@ function pinIcon(kind: string, discovered?: boolean, muted?: boolean) {
   const cached = pinIconCache.get(cacheKey);
   if (cached) return cached;
   const spec = PIN_SHAPE[shape];
-  // The white ring is the "not done yet" cue: pending pins get a white edge, done
-  // ones are drawn as a flat filled glyph (only a faint dark hairline for depth,
-  // which on the bright fills reads as shading rather than a border).
-  const opacity = dim ? '0.8' : faded ? '0.45' : '1';
-  const html =
-    `<svg width="${spec.size}" height="${spec.size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));opacity:${opacity}">` +
-    `<path d="${spec.outline}" fill="${color}" stroke="#15100c" stroke-opacity="${dim ? '0.5' : '0.3'}" stroke-width="${dim ? '3.4' : '2.2'}" stroke-linejoin="round"/>` +
-    `<path d="${spec.outline}" fill="${color}" stroke="${dim ? '#fff' : color}" stroke-width="${dim ? '1.7' : '1.1'}" stroke-linejoin="round"/>` +
-    `${spec.detail}</svg>`;
+  const r = spec.radius;
+  const opacity = dim ? '0.85' : faded ? '0.45' : '1';
+  // Layer order: dark outer hairline → coloured disc with the metal ring → an inner
+  // shadow ring for depth → the white glyph. Only a pending pin gets the white edge.
+  const whiteRing = dim
+    ? `<circle cx="12" cy="12" r="${r + 0.9}" fill="none" stroke="#fff" stroke-width="1" stroke-opacity="0.9"/>`
+    : '';
+  const html = `<svg width="${spec.size}" height="${spec.size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));opacity:${opacity}"><circle cx="12" cy="12" r="${r}" fill="#15100c" stroke="#15100c" stroke-width="1.2"/><circle cx="12" cy="12" r="${r}" fill="${color}" stroke="${spec.ring}" stroke-width="1.5"/><circle cx="12" cy="12" r="${r - 1.6}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>${spec.glyph}${whiteRing}</svg>`;
   const ic = divIcon({
     className: '',
     html,
@@ -655,8 +667,16 @@ function PickupDotLayer({
       // Bucket first — one `fillStyle` per group instead of one per dot. Each dot is
       // a dark 3px core plus a bright 1px centre so it stays readable on both the
       // pale parchment and the dark underground tiles.
+      //
+      // Zoom LOD: at map scale nine thousand dots fuse into mush and bury the pins,
+      // so the layer thins out as you zoom away (full detail from z≈5) — the same
+      // "zoom in to see more pickups" the reference map uses.
+      const z = map.getZoom();
+      const stride = z >= 5 ? 1 : z >= 3.5 ? 3 : z >= 2.5 ? 6 : 12;
       const byGroup = new Map<string, { x: number; y: number }[]>();
-      for (const p of points) {
+      for (let i = 0; i < points.length; i += stride) {
+        const p = points[i];
+        if (p === undefined) continue;
         const cp = map.latLngToContainerPoint(
           map.unproject([p.px, p.py], zoom),
         );
@@ -771,7 +791,13 @@ function MapBody({
     // Recompute on resize: when this first runs the container may be unsized, so
     // getBoundsZoom would return 0 (cap effectively gone) until the next resize.
     const applyMinZoom = () => {
-      map.setMinZoom(map.getBoundsZoom(bounds));
+      const min = map.getBoundsZoom(bounds);
+      map.setMinZoom(min);
+      // The zoom was fitted against the OLD container: once the layout widens the
+      // map no longer fills it and the low-zoom tile grid is too small to cover the
+      // viewport (blank strips). Pull back up to "fills the container" unless the
+      // reader already zoomed in past it.
+      if (map.getZoom() < min) map.setZoom(min, { animate: false });
     };
     applyMinZoom();
     map.on('resize', applyMinZoom);
@@ -779,7 +805,15 @@ function MapBody({
       map.fitBounds(bounds);
       didInit.current = true;
     }
+    // Re-measure when the LAYOUT resizes without the window doing so (sidebar
+    // collapses, an overlay opens). Leaflet only listens for window resizes.
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+      applyMinZoom();
+    });
+    observer.observe(map.getContainer());
     return () => {
+      observer.disconnect();
       map.off('resize', applyMinZoom);
     };
   }, [map, bounds]);

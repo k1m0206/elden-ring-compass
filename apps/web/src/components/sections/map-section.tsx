@@ -120,12 +120,12 @@ function pinLayer(category: string): LayerKey {
   return 'items';
 }
 
-/** Legend / control colours — same values as the Leaflet marker colours. */
+/** Legend / control colours — same values as the Leaflet marker discs. */
 const KIND_COLOR = {
-  grace: '#ecbd4a',
-  boss: '#e24a4a',
-  item: '#3cbfdb',
-  npc: '#a98bf0',
+  grace: '#c2912f',
+  boss: '#a02e2e',
+  item: '#1c6f7d',
+  npc: '#54418a',
 } as const;
 
 /** Search-result type tag (singular layer name per pin kind). */
@@ -1384,6 +1384,21 @@ export function MapSection({
     }
     return counts;
   }, [pins, onlyUnfinished, scope]);
+  // Bottom-edge readout ("N of M marks shown"): every mark this realm owns vs. what
+  // the layer switches, the scope and "only unfinished" leave visible. Pickups count
+  // in both sides, so turning the dense layer on visibly raises the shown number.
+  const totalMarkCount = useMemo(
+    () =>
+      Arr.filter(pins, (p) => p.master === activeMapId).length +
+      pickupsOnRealm.length,
+    [pins, activeMapId, pickupsOnRealm],
+  );
+  const shownMarkCount = useMemo(
+    () =>
+      Arr.filter(visiblePins, (p) => p.master === activeMapId).length +
+      (showPickups ? pickupsOnRealm.length : 0),
+    [visiblePins, activeMapId, showPickups, pickupsOnRealm],
+  );
   // Selected-pin counts per realm, surfaced as badges on the map switcher so a
   // pin dropped on a non-active map is never a silent no-op. Counts what would
   // actually RENDER (layer-hidden pins excluded); the player/bloodstain markers
@@ -1811,6 +1826,25 @@ export function MapSection({
             </div>
 
             <MapLegendOverlay defaultOpen={!isMobile} />
+
+            {/* "N of M marks shown" — the same readout the reference map puts along
+                the bottom edge: it is how you notice that data EXISTS and that the
+                layer switches / "only unfinished" are hiding part of it. Desktop
+                only; on a phone it would cover the legend pill. */}
+            <div className='pointer-events-none absolute inset-x-0 bottom-3 z-[999] flex justify-center'>
+              <span
+                className={cn(
+                  OVERLAY_BUTTON,
+                  'pointer-events-auto rounded-full border px-3 py-1 text-[11px] tabular-nums',
+                  isMobile && 'hidden',
+                )}
+              >
+                {t('{shown} of {total} marks shown', {
+                  shown: shownMarkCount,
+                  total: totalMarkCount,
+                })}
+              </span>
+            </div>
           </>
         )}
       </div>

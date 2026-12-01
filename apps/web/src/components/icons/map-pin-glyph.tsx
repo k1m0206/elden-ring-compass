@@ -1,26 +1,24 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /**
- * A map-pin glyph that keeps its inner dot visible even when filled.
+ * Round badge glyphs — one per map-pin kind, matching the Leaflet markers drawn by
+ * `pinIcon` in `leaflet-map.tsx` (dark disc, metal ring, white glyph). Each kind
+ * keeps its own GLYPH (flame / skull / diamond / bubble), so the legend, the layer
+ * toggles and the pins themselves agree and the layers read apart on a dense map.
  *
- * lucide's `MapPinIcon` fills BOTH the teardrop body and the inner circle with
- * the same colour under `fill="currentColor"`, so the dot vanishes into the body
- * and the pin reads as a featureless blob ("loses its internal lines"). Here the
- * filled state draws the body + inner circle as a single `fill-rule="evenodd"`
- * path, making the dot a true cut-out hole that shows the background through —
- * theme-agnostic, no colour assumptions. The shape matches the actual Leaflet map
- * markers (see `pinIcon` in `leaflet-map.tsx`) so legend swatches and pin toggles
- * line up with what's on the map.
+ * `filled` = the layer is on: the disc takes the swatch's colour and the glyph flips
+ * to white. Unfilled draws it as an outline, for the "off" state.
  */
-export function MapPinGlyph({
+function BadgeGlyph({
   filled = false,
   className,
   style,
+  glyph,
 }: {
-  /** Selected/active state — fills the body but keeps the dot as a cut-out hole. */
   filled?: boolean | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
+  glyph: ReactNode;
 }) {
   return (
     <svg
@@ -29,36 +27,50 @@ export function MapPinGlyph({
       viewBox='0 0 24 24'
       className={className}
       style={style}
-      fill={filled ? 'currentColor' : 'none'}
-      stroke='currentColor'
-      strokeWidth={1.75}
-      strokeLinecap='round'
-      strokeLinejoin='round'
       aria-hidden='true'
     >
-      {filled ? (
-        // Body + inner circle as one path; even-odd makes the circle a hole.
-        <path
-          fillRule='evenodd'
-          clipRule='evenodd'
-          d='M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z M14.6 10a2.6 2.6 0 1 0-5.2 0 2.6 2.6 0 1 0 5.2 0Z'
-        />
-      ) : (
-        <>
-          <path d='M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z' />
-          <circle cx='12' cy='10' r='2.6' />
-        </>
-      )}
+      <circle
+        cx='12'
+        cy='12'
+        r='9.4'
+        fill={filled ? 'currentColor' : 'none'}
+        stroke='currentColor'
+        strokeWidth={1.6}
+      />
+      <g
+        fill={filled ? '#fff' : 'currentColor'}
+        stroke='none'
+        opacity={filled ? 1 : 0.9}
+      >
+        {glyph}
+      </g>
     </svg>
   );
 }
 
-/**
- * Boss pin glyph — a skull silhouette, matching the boss markers drawn by
- * `pinIcon` in `leaflet-map.tsx`. Deliberately a different SHAPE from the grace
- * teardrop and the item diamond so the three layers stay apart on a dense map
- * (and for colour-blind readers).
- */
+/** Grace badge — the game's flame silhouette. */
+export function MapPinGlyph({
+  filled = false,
+  className,
+  style,
+}: {
+  filled?: boolean | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+}) {
+  return (
+    <BadgeGlyph
+      filled={filled}
+      className={className}
+      style={style}
+      glyph={
+        <path d='M12 5.4c1.9 2.6 3.3 3.8 3.3 5.8a3.3 3.3 0 1 1-6.6 0c0-2 1.4-3.2 3.3-5.8Z' />
+      }
+    />
+  );
+}
+
+/** Boss badge — a skull. */
 export function BossPinGlyph({
   filled = false,
   className,
@@ -69,42 +81,23 @@ export function BossPinGlyph({
   style?: CSSProperties | undefined;
 }) {
   return (
-    <svg
-      width='24'
-      height='24'
-      viewBox='0 0 24 24'
+    <BadgeGlyph
+      filled={filled}
       className={className}
       style={style}
-      fill={filled ? 'currentColor' : 'none'}
-      stroke='currentColor'
-      strokeWidth={1.75}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      aria-hidden='true'
-    >
-      {filled ? (
-        // Body + eyes + teeth as one path; even-odd keeps the holes transparent.
-        <path
-          fillRule='evenodd'
-          clipRule='evenodd'
-          d='M12 2.8a7.4 7.4 0 0 0-7.4 7.4v3.1c0 1 .5 1.9 1.3 2.4l1.9 1.2c.4.3.7.8.7 1.3v2.1h7v-2.1c0-.5.3-1 .7-1.3l1.9-1.2c.8-.5 1.3-1.4 1.3-2.4V10.2A7.4 7.4 0 0 0 12 2.8Z M9.1 8.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8Z M14.9 8.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8Z M10.6 14.6h2.8l-.5 2.2h-1.8Z'
-        />
-      ) : (
+      glyph={
         <>
-          <path d='M12 2.8a7.4 7.4 0 0 0-7.4 7.4v3.1c0 1 .5 1.9 1.3 2.4l1.9 1.2c.4.3.7.8.7 1.3v2.1h7v-2.1c0-.5.3-1 .7-1.3l1.9-1.2c.8-.5 1.3-1.4 1.3-2.4V10.2A7.4 7.4 0 0 0 12 2.8Z' />
-          <circle cx='9.1' cy='10.3' r='1.9' />
-          <circle cx='14.9' cy='10.3' r='1.9' />
-          <path d='M10.6 14.6h2.8l-.5 2.2h-1.8z' />
+          <path d='M12 5.2a5.8 5.8 0 0 0-5.8 5.8v2.2c0 .8.4 1.5 1 1.9l1.2.8c.4.3.6.7.6 1.1v1.6h6v-1.6c0-.4.2-.8.6-1.1l1.2-.8c.6-.4 1-1.1 1-1.9V11a5.8 5.8 0 0 0-5.8-5.8Z' />
+          <circle cx='9.8' cy='11' r='1.4' fill='#15100c' stroke='none' />
+          <circle cx='14.2' cy='11' r='1.4' fill='#15100c' stroke='none' />
+          <path d='M10.9 14.4h2.2l-.4 1.4h-1.4z' fill='#15100c' stroke='none' />
         </>
-      )}
-    </svg>
+      }
+    />
   );
 }
 
-/**
- * Item pin glyph — a diamond (no stem, centred on the point), matching the item
- * markers drawn by `pinIcon` in `leaflet-map.tsx`.
- */
+/** Item badge — a diamond, no stem, centred on the pickup. */
 export function ItemPinGlyph({
   filled = false,
   className,
@@ -115,39 +108,16 @@ export function ItemPinGlyph({
   style?: CSSProperties | undefined;
 }) {
   return (
-    <svg
-      width='24'
-      height='24'
-      viewBox='0 0 24 24'
+    <BadgeGlyph
+      filled={filled}
       className={className}
       style={style}
-      fill={filled ? 'currentColor' : 'none'}
-      stroke='currentColor'
-      strokeWidth={1.75}
-      strokeLinejoin='round'
-      aria-hidden='true'
-    >
-      {filled ? (
-        <path
-          fillRule='evenodd'
-          clipRule='evenodd'
-          d='M12 2.4 21.6 12 12 21.6 2.4 12Z M12 9.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 1 0 0-4.6Z'
-        />
-      ) : (
-        <>
-          <path d='M12 2.4 21.6 12 12 21.6 2.4 12Z' />
-          <circle cx='12' cy='12' r='2.3' />
-        </>
-      )}
-    </svg>
+      glyph={<path d='M12 6.6 17.4 12 12 17.4 6.6 12Z' />}
+    />
   );
 }
 
-/**
- * NPC pin glyph — a speech bubble, matching the NPC markers drawn by `pinIcon`
- * in `leaflet-map.tsx`. A fourth silhouette so quest NPCs don't read as graces,
- * bosses or items on a dense map.
- */
+/** NPC badge — a speech bubble. */
 export function NpcPinGlyph({
   filled = false,
   className,
@@ -158,32 +128,17 @@ export function NpcPinGlyph({
   style?: CSSProperties | undefined;
 }) {
   return (
-    <svg
-      width='24'
-      height='24'
-      viewBox='0 0 24 24'
+    <BadgeGlyph
+      filled={filled}
       className={className}
       style={style}
-      fill={filled ? 'currentColor' : 'none'}
-      stroke='currentColor'
-      strokeWidth={1.75}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      aria-hidden='true'
-    >
-      {filled ? (
-        <path
-          fillRule='evenodd'
-          clipRule='evenodd'
-          d='M5 3.6h14a3.4 3.4 0 0 1 3.4 3.4v7a3.4 3.4 0 0 1-3.4 3.4h-6.6L7 21.4v-4H5A3.4 3.4 0 0 1 1.6 14V7A3.4 3.4 0 0 1 5 3.6Z M9 8.4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3Z M15 8.4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3Z'
-        />
-      ) : (
+      glyph={
         <>
-          <path d='M5 3.6h14a3.4 3.4 0 0 1 3.4 3.4v7a3.4 3.4 0 0 1-3.4 3.4h-6.6L7 21.4v-4H5A3.4 3.4 0 0 1 1.6 14V7A3.4 3.4 0 0 1 5 3.6Z' />
-          <circle cx='9' cy='9.9' r='1.5' />
-          <circle cx='15' cy='9.9' r='1.5' />
+          <path d='M7.6 7.4h8.8a2 2 0 0 1 2 2v3.6a2 2 0 0 1-2 2h-4.2L9.6 17v-2h-2a2 2 0 0 1-2-2V9.4a2 2 0 0 1 2-2Z' />
+          <circle cx='10' cy='11.2' r='0.9' fill='#15100c' stroke='none' />
+          <circle cx='14' cy='11.2' r='0.9' fill='#15100c' stroke='none' />
         </>
-      )}
-    </svg>
+      }
+    />
   );
 }

@@ -206,7 +206,8 @@ export const ZH: Readonly<Record<string, string>> = {
   'All named NPCs': '所有具名 NPC',
   'Also show the other named NPCs in the data (merchants, trainers, one-scene characters)':
     '同时显示数据里其他具名 NPC（商人、教官、只出场一次的角色）',
-  'All pickups': '全部拾取点',
+  'All pickups': '全部拾取点（放大更清晰）',
+  '{shown} of {total} marks shown': '标记 {total} 个，显示 {shown} 个',
   'Dense dot layer: every item pickup on this map, not just the pins':
     '密集点层：显示本图所有物品拾取点，而不只是钉选的',
   spots: '处',

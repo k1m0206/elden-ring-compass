@@ -1,0 +1,92 @@
+// Hand-written Chinese glossary for the non-name fields the UI renders as facet values
+// (weapon type, item category, rarity…). Names themselves come from the game's own FMG
+// tables — see `zh-names.generated.ts`. Terminology follows the official Simplified
+// Chinese client (GR_MenuText / inventory tabs) so it matches what players see in game.
+export const ZH_TERMS: Readonly<Record<string, string>> = {
+  // Armor slots
+  Head: '头盔',
+  Body: '铠甲',
+  Arms: '手甲',
+  Legs: '护腿',
+
+  // Rarity
+  Common: '普通',
+  Rare: '稀有',
+  Legendary: '传说',
+
+  // Armament categories
+  Dagger: '短刀',
+  'Straight Sword': '直剑',
+  Greatsword: '大剑',
+  'Colossal Sword': '特大剑',
+  'Thrusting Sword': '刺剑',
+  'Heavy Thrusting Sword': '重刺剑',
+  'Curved Sword': '曲剑',
+  'Curved Greatsword': '大曲剑',
+  Katana: '刀',
+  Twinblade: '双头剑',
+  Axe: '斧',
+  Greataxe: '大斧',
+  Hammer: '锤',
+  'Great Hammer': '大锤',
+  Flail: '连枷',
+  Spear: '枪',
+  'Great Spear': '大枪',
+  Halberd: '戟',
+  Reaper: '镰刀',
+  Whip: '软鞭',
+  Fist: '拳套',
+  Claw: '爪',
+  'Colossal Weapon': '特大武器',
+  Bow: '弓',
+  'Light Bow': '短弓',
+  Greatbow: '大弓',
+  Crossbow: '十字弩',
+  Ballista: '弩炮',
+  Arrow: '箭',
+  Greatarrow: '大箭',
+  Bolt: '弩箭',
+  Greatbolt: '大弩箭',
+  Torch: '火把',
+  'Small Shield': '小盾',
+  'Medium Shield': '中盾',
+  Greatshield: '大盾',
+  'Glintstone Staff': '魔法杖',
+  'Sacred Seal': '圣印记',
+  Other: '其他',
+
+  // Goods categories (in-game inventory tabs)
+  Consumable: '消耗品',
+  'Crafting Material': '制作材料',
+  'Crafting Tool': '制作工具',
+  'Crystal Tear': '结晶露滴',
+  Gesture: '姿势',
+  'Great Rune': '大卢恩',
+  Incantation: '祷告',
+  'Info Item': '情报',
+  'Key Item': '重要道具',
+  Remembrance: '追忆',
+  Sorcery: '魔法',
+  'Spirit Ash': '骨灰',
+  'Upgrade Material': '强化材料',
+  'Wondrous Physick': '灵药',
+
+  // Weapon affinities (granted by Ashes of War)
+  Standard: '标准',
+  Heavy: '重',
+  Keen: '锐利',
+  Quality: '优质',
+  Fire: '火焰',
+  'Flame Art': '火焰技艺',
+  Lightning: '雷电',
+  Sacred: '神圣',
+  Magic: '魔力',
+  Cold: '寒冷',
+  Poison: '毒',
+  Blood: '出血',
+  Occult: '神秘',
+
+  // DLC scope labels
+  'Base game': '本体',
+  'Shadow of the Erdtree': '黄金树幽影',
+};

@@ -56,3 +56,9 @@ tmp/
 .claude
 # Reference repos cloned for agents to read
 .external/
+
+# Extracted game text (msg/zhocn) — game data, regenerate locally with
+# `bun run scripts/zh-extract.ts` then `bun run scripts/zh-build-dict.ts`.
+# Keeping it out of the repo avoids shipping FromSoftware's text in a PR.
+zh-fmg.json
+apps/web/src/lib/i18n/zh-names.generated.ts

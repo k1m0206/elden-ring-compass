@@ -6,6 +6,7 @@ import { deriveEndings, EndingState } from './endings';
 import { flagFacts } from './facts';
 import { defineQuest, statusBlock, step } from './model';
 import { deriveQuests } from './progress';
+import { phrase } from './text';
 
 // Synthetic stand-ins for the questlines the endings hang off (same ids, made-up flags).
 const line = (id: string, statusBase: number, flags: ReadonlyArray<number>) =>
@@ -85,7 +86,9 @@ describe('endings', () => {
 
   it('locks out an ending whose questline can no longer be finished', () => {
     expect(endings([11, 203]).duskborn).toEqual(
-      EndingState.LockedOut({ reason: 'fia is dead' }),
+      EndingState.LockedOut({
+        reason: phrase('{npc} is dead', { npc: 'fia' }),
+      }),
     );
   });
 

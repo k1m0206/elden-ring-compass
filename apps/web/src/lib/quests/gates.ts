@@ -16,16 +16,27 @@ export interface Gate {
   readonly id: string;
   readonly label: string;
   readonly cond: Cond;
+  /**
+   * Set on boss gates only: `label` is `Defeat ${boss}`, so the name is kept apart and the display
+   * side can localize both the verb and the name ("击败 玛尔基特").
+   */
+  readonly boss?: string;
 }
 
-export const defineGate = (id: string, label: string, cond: Cond): Gate => ({
+export const defineGate = (
+  id: string,
+  label: string,
+  cond: Cond,
+  boss?: string,
+): Gate => ({
   id,
   label,
   cond,
+  ...(boss === undefined ? {} : { boss }),
 });
 
 const bossGate = (id: string, name: string, defeatFlagId: number): Gate =>
-  defineGate(id, `Defeat ${name}`, boss(defeatFlagId, name));
+  defineGate(id, `Defeat ${name}`, boss(defeatFlagId, name), name);
 
 export const GATES = {
   // ── Region reached (Talk_Common `篝火1つでも点灯した_*`: at least one grace lit there) ──

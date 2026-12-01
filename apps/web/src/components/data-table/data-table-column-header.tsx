@@ -1,6 +1,6 @@
 import type { RowData } from '@tanstack/react-table';
 import { Subscribe } from '@tanstack/react-table';
-import { Array as Arr, Match, Predicate } from 'effect';
+import { Array as Arr, Match } from 'effect';
 import {
   ArrowDown as ArrowDownIcon,
   ArrowLeft as ArrowLeftIcon,
@@ -38,16 +38,10 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
 }: DataTableColumnHeaderProps<TData, TValue>) {
   const t = useT();
   if (!column.getCanSort()) {
-    return (
-      <div className={cn(className)}>
-        {Predicate.isString(title) ? t(title) : title}
-      </div>
-    );
+    return <div className={cn(className)}>{t(title ?? column.id)}</div>;
   }
 
-  const headerTitle = Predicate.isString(title)
-    ? t(title)
-    : (title ?? column.id);
+  const headerTitle = t(title ?? column.id);
 
   // This component renders through a header context, where `column`/`table` are
   // stable references — the React Compiler may memoize it across table state

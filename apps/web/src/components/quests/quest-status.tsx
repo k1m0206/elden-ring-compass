@@ -2,6 +2,7 @@ import { Array as Arr } from 'effect';
 import { ExternalLinkIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n/locale';
 import { Outcome, type StepState } from '@/lib/quests/progress';
 import { OUTCOME_LABEL } from '@/lib/quests/view-model';
 import { questWikiLinks } from '@/lib/quests/wiki';
@@ -35,11 +36,12 @@ export function StepStateIcon({
   state: StepState;
   className?: string;
 }) {
+  const t = useT();
   const look = stateLook(state);
   const Icon = look.icon;
   return (
     <Icon
-      aria-label={look.label}
+      aria-label={t(look.label)}
       className={cn('size-4 shrink-0', look.className, className)}
     />
   );
@@ -47,6 +49,7 @@ export function StepStateIcon({
 
 /** "Wiki ↗" links to the questline's NPC page(s), opened in a new tab. */
 export function WikiLinks({ questId }: { questId: string }) {
+  const t = useT();
   const links = questWikiLinks(questId);
   return (
     <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
@@ -58,7 +61,7 @@ export function WikiLinks({ questId }: { questId: string }) {
           rel='noopener noreferrer'
           className='flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground'
         >
-          {links.length > 1 ? `${l.label} wiki` : 'Wiki'}
+          {links.length > 1 ? t('{site} wiki', { site: l.label }) : t('Wiki')}
           <ExternalLinkIcon className='size-3' />
         </a>
       ))}

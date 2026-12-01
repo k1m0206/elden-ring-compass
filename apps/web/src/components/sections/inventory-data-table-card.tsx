@@ -49,7 +49,7 @@ import { showAffinityVariantsAtom } from '@/lib/atoms/weapons';
 import { useDataTableData } from '@/lib/data-table-data';
 import { inDlcScope } from '@/lib/dlc';
 import { useDlcScope } from '@/lib/dlc-scope';
-import { useT } from '@/lib/i18n/locale';
+import { tNow, useT } from '@/lib/i18n/locale';
 import {
   type CATALOG,
   type ItemStatus,
@@ -289,7 +289,7 @@ export function InventoryDataTableCard({
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {key}
+                {t(OWNER_LABEL[key])}
               </button>
             ))}
           </div>
@@ -315,6 +315,11 @@ export function InventoryDataTableCard({
 
 const OWNER_FILTERS = ['all', 'owned', 'missing'] as const;
 type OwnerFilter = (typeof OWNER_FILTERS)[number];
+const OWNER_LABEL: Record<OwnerFilter, string> = {
+  all: 'all',
+  owned: 'owned',
+  missing: 'missing',
+};
 
 const sameValues = (value: unknown, preset: readonly ItemStatus[]) =>
   Arr.isArray(value) &&
@@ -354,7 +359,7 @@ const renderStatusCell = ({ row }: { row: { original: BaseRow } }) => {
             STATUS_BADGE[s],
           )}
         >
-          {s}
+          {tNow(s)}
           {count(s)}
         </span>
       ))}
@@ -421,7 +426,7 @@ function defaultColumns<T extends BaseRow>(
     commonAccessorColumnDef(columnHelper, 'id', 'ID', { size: 1 }),
     columnHelper.display({
       id: 'icon',
-      header: 'Icon',
+      header: () => tNow('Icon'),
       // The icon is a fixed 40px (`size-10`) image; give the column a real width so
       // the virtualized grid layout (fixed `getSize()` widths) doesn't clip it.
       size: 56,

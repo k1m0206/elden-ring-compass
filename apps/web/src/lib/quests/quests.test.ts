@@ -21,6 +21,7 @@ import { knownGaps, questProgress, QUESTS } from './index';
 import { flatten, Lock, type Quest } from './model';
 import { Outcome, type QuestProgress, StepState, Warning } from './progress';
 import { rewardItem } from './rewards';
+import { render } from './text';
 
 // Invariants over every authored questline, then a golden snapshot against the fixture save.
 
@@ -192,18 +193,20 @@ const digest = (p: QuestProgress) => ({
     InProgress: () => 'InProgress',
     Completed: ({ ending }) =>
       `Completed${ending === undefined ? '' : `: ${ending}`}`,
-    LockedOut: ({ reason }) => `LockedOut: ${reason}`,
+    LockedOut: ({ reason }) => `LockedOut: ${render(reason)}`,
   }),
   progress: `${p.done}/${p.total}`,
   steps: Rec.fromEntries(
     Arr.map([...p.states], ([id, s]) => [
       id,
-      StepState.$is('Locked')(s) ? `Locked (${s.by}): ${s.reason}` : s._tag,
+      StepState.$is('Locked')(s)
+        ? `Locked (${s.by}): ${render(s.reason)}`
+        : s._tag,
     ]),
   ),
   warnings: Arr.map(p.warnings, (w) =>
     Warning.$match(w, {
-      Deadline: ({ step, before }) => `${step} before: ${before}`,
+      Deadline: ({ step, before }) => `${step} before: ${render(before)}`,
       Decision: ({ choice }) => `decide: ${choice}`,
       Hostile: () => 'hostile',
     }),

@@ -7,6 +7,7 @@ import type { Gate } from './gates';
 import { QUESTS } from './index';
 import { choice, defineQuest, detour, lockedByGate, path, step } from './model';
 import { deriveQuests, StepState } from './progress';
+import { phrase } from './text';
 import {
   beforePhrase,
   deadlineGroups,
@@ -143,10 +144,12 @@ describe('quest view model', () => {
   });
 
   it('words triggers and filters questlines', () => {
-    expect(beforePhrase('Choose “X” (Y)', undefined)).toBe(
+    expect(beforePhrase(phrase('Choose “X” (Y)'), undefined)).toBe(
       'Before you choose “X” (Y)',
     );
-    expect(beforePhrase('Beta dies', undefined)).toBe('Before: Beta dies');
+    expect(beforePhrase(phrase('Beta dies'), undefined)).toBe(
+      'Before: Beta dies',
+    );
     expect(matchesSearch(alpha, ' alp ')).toBe(true);
     expect(matchesSearch(alpha, 'beta')).toBe(false);
     expect(isShownQuest(beta, 'base')).toBe(false);

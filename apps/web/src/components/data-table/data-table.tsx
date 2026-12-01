@@ -98,6 +98,7 @@ function DataTableInstanceView<TData extends { id: number; name: string }>({
   useDataTableStateSync(table, props);
   useDlcScopeFilterLink(table, props.tableId);
 
+  const t = useT();
   const rowCount = table.getRowModel().rows.length;
   const totalWidth = table.getTotalSize();
   const filteredSelected = table.getFilteredSelectedRowModel().rows;
@@ -196,11 +197,18 @@ function DataTableInstanceView<TData extends { id: number; name: string }>({
         <ScrollBar orientation='horizontal' />
       </ScrollArea>
       <div className='shrink-0 px-2 text-sm text-muted-foreground'>
-        {selectedCount > 0 && <>{selectedCount} pinned · </>}
-        {hiddenPinnedCount > 0 && (
-          <>{hiddenPinnedCount} more pinned, hidden by filters · </>
+        {selectedCount > 0 && (
+          <>{t('{count} pinned', { count: selectedCount })} · </>
         )}
-        {rowCount.toLocaleString()} {rowCount === 1 ? 'row' : 'rows'}
+        {hiddenPinnedCount > 0 && (
+          <>
+            {t('{count} more pinned, hidden by filters', {
+              count: hiddenPinnedCount,
+            })}{' '}
+            ·{' '}
+          </>
+        )}
+        {rowCount.toLocaleString()} {t('rows')}
       </div>
     </div>
   );

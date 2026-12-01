@@ -19,6 +19,7 @@ import {
   nextUp,
   type PendingDecision,
   pendingDecisions,
+  type Translate,
 } from '@/lib/quests/view-model';
 
 import { StepStateIcon } from './quest-status';
@@ -39,7 +40,7 @@ export function UpNextPanel({
   quests: ReadonlyArray<QuestProgress>;
 }) {
   const t = useT();
-  const split = splitDeadlines(quests);
+  const split = splitDeadlines(quests, t);
   const soon = Arr.take(split.soon, SOON_SHOWN);
   const later = [...Arr.drop(split.soon, SOON_SHOWN), ...split.later];
   const decisions = pendingDecisions(
@@ -72,9 +73,11 @@ export function UpNextPanel({
         <Group title={t('Hostile')}>
           {Arr.map(hostile, (q) => (
             <li key={q.id} className='text-sm'>
-              <QuestLink id={q.id}>{q.npc}</QuestLink>{' '}
+              <QuestLink id={q.id}>{t(q.npc)}</QuestLink>{' '}
               <span className='text-muted-foreground'>
-                is hostile — absolve the sin at the Church of Vows to continue.
+                {t(
+                  'is hostile — absolve the sin at the Church of Vows to continue.',
+                )}
               </span>
             </li>
           ))}
@@ -118,7 +121,7 @@ export function UpNextPanel({
         <Collapsible>
           <CollapsibleTrigger className='group flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground'>
             <ChevronDownIcon className='size-3.5 transition-transform group-data-[panel-open]:rotate-180' />
-            Show all ({hidden} more)
+            {t('Show all ({count} more)', { count: hidden })}
           </CollapsibleTrigger>
           <CollapsibleContent className='mt-3 flex flex-col gap-4'>
             {Arr.isReadonlyArrayNonEmpty(moreNext) && (
@@ -174,30 +177,42 @@ function QuestLink({
   );
 }
 
-const stakesText = (e: DeadlineEntry): string =>
+const stakesText = (e: DeadlineEntry, tr: Translate): string =>
   e.questline
-    ? 'or the questline can’t be finished'
-    : `or you’ll miss: ${Arr.join(e.rewards, ', ') || 'a side reward'}`;
+    ? tr('or the questline can’t be finished')
+    : tr('or you’ll miss: {rewards}', {
+        rewards:
+          Arr.join(
+            Arr.map(e.rewards, (r) => tr(r)),
+            tr(', '),
+          ) || tr('a side reward'),
+      });
 
 /** "Before you light any Site of Grace in Liurnia": the steps it would close, per questline. */
 function DeadlineItem({ group }: { group: DeadlineGroup }) {
+  const t = useT();
   return (
     <li className='border-l-2 border-amber-500/40 pl-3 text-sm'>
-      <div className='font-medium'>{group.heading}:</div>
+      <div className='font-medium'>
+        {t('{heading}:', { heading: group.heading })}
+      </div>
       <ul className='mt-1 flex flex-col gap-1'>
         {Arr.map(group.entries, (e) => {
           const [first] = e.steps;
           return (
             <li key={e.quest.id}>
               <QuestLink id={e.quest.id} step={first?.step}>
-                {e.quest.npc}
+                {t(e.quest.npc)}
               </QuestLink>
               {first !== undefined && (
-                <span className='text-muted-foreground'> — {first.label}</span>
+                <span className='text-muted-foreground'>
+                  {' — '}
+                  {t(first.label)}
+                </span>
               )}
               <span className='text-xs text-amber-700 dark:text-amber-300'>
                 {' '}
-                ({stakesText(e)})
+                {t('({stakes})', { stakes: stakesText(e, t) })}
               </span>
             </li>
           );
@@ -208,23 +223,32 @@ function DeadlineItem({ group }: { group: DeadlineGroup }) {
 }
 
 function DecisionItem({ decision }: { decision: PendingDecision }) {
+  const t = useT();
   return (
     <li className='rounded-lg border border-border px-3 py-2 text-sm'>
-      <QuestLink id={decision.quest.id}>{decision.quest.npc}</QuestLink>
-      <span className='text-muted-foreground'> — {decision.label}</span>
+      <QuestLink id={decision.quest.id}>{t(decision.quest.npc)}</QuestLink>
+      <span className='text-muted-foreground'>
+        {' — '}
+        {t(decision.label)}
+      </span>
       <ul className='mt-1 flex flex-col gap-0.5 text-xs'>
         {Arr.map(decision.options, (o) => (
           <li key={o.path}>
-            <span className='font-medium'>{o.label}</span>
+            <span className='font-medium'>{t(o.label)}</span>
             {o.ending !== undefined && (
               <span className='text-muted-foreground'>
                 {' '}
-                (ending: {o.ending})
+                {t('(ending: {ending})', { ending: t(o.ending) })}
               </span>
             )}
             <span className='text-muted-foreground'>
               {Arr.isReadonlyArrayNonEmpty(o.locks)
-                ? ` — closes off ${Arr.join(o.locks, ', ')}`
+                ? t(' — closes off {locks}', {
+                    locks: Arr.join(
+                      Arr.map(o.locks, (l) => t(l)),
+                      t(', '),
+                    ),
+                  })
                 : ''}
             </span>
           </li>
@@ -235,18 +259,27 @@ function DecisionItem({ decision }: { decision: PendingDecision }) {
 }
 
 function NextItem({ item }: { item: NextUp }) {
+  const t = useT();
   const { quest, step, state } = item;
   return (
     <li className='flex items-start gap-2 text-sm'>
       <StepStateIcon state={state} className='mt-0.5' />
       <span>
         <QuestLink id={quest.id} step={step.id}>
-          {quest.npc}
+          {t(quest.npc)}
         </QuestLink>
-        <span className='text-muted-foreground'> — {step.label}</span>
+        <span className='text-muted-foreground'>
+          {' — '}
+          {t(step.label)}
+        </span>
         {StepState.$is('Blocked')(state) && (
           <span className='block text-xs text-muted-foreground'>
-            Waiting on: {Arr.join(state.needs, '; ')}
+            {t('Waiting on: {steps}', {
+              steps: Arr.join(
+                Arr.map(state.needs, (n) => t(n)),
+                t('; '),
+              ),
+            })}
           </span>
         )}
       </span>

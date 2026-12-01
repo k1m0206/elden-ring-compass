@@ -5,6 +5,7 @@ import { all, type Cond, type EvalEnv, has, holds, not, world } from './cond';
 import { flagFacts, slotFacts } from './facts';
 import { QUESTS } from './index';
 import { deriveQuests, Outcome, type QuestProgress } from './progress';
+import type { Phrase } from './text';
 
 /**
  * The game's six endings. Which one you get is decided at the Elden Throne after the final boss,
@@ -98,7 +99,7 @@ export type EndingState =
   /** Nothing has closed it off yet; start its questline. */
   | { readonly _tag: 'Available' }
   /** Its questline can no longer be completed. */
-  | { readonly _tag: 'LockedOut'; readonly reason: string }
+  | { readonly _tag: 'LockedOut'; readonly reason: Phrase }
   /** The Frenzied Flame overrides it until cured with Miquella's Needle. */
   | { readonly _tag: 'Overridden' };
 

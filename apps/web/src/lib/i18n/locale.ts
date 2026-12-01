@@ -91,7 +91,7 @@ export const localeStore = {
 };
 
 /** Interpolates `{name}` placeholders; unknown placeholders are left verbatim. */
-const interpolate = (
+export const interpolate = (
   template: string,
   vars: Record<string, string | number>,
 ): string => {

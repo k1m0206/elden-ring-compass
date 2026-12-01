@@ -8,7 +8,7 @@ import { CircleDotIcon, StarIcon, SwordIcon } from 'lucide-react';
 
 import { REPO_URL } from '@/components/shell/nav';
 import { appRuntime } from '@/lib/atoms/runtime';
-import { useT } from '@/lib/i18n/locale';
+import { tNow, useT } from '@/lib/i18n/locale';
 import { equipmentDbView } from '@/lib/vm/equipement';
 import { eventsDbView } from '@/lib/vm/events';
 import { inventoryDbView } from '@/lib/vm/inventory';
@@ -31,9 +31,9 @@ export function Footer() {
             Elden Ring Compass
           </div>
           <p className='text-[12.5px] leading-relaxed text-muted-foreground'>
-            A free, open-source, read-only save analyzer for Elden Ring — it
-            runs entirely in your browser and your save never leaves your
-            device.
+            {t(
+              'A free, open-source, read-only save analyzer for Elden Ring — it runs entirely in your browser and your save never leaves your device.',
+            )}
           </p>
         </div>
 
@@ -52,7 +52,7 @@ export function Footer() {
             }
           >
             <StarIcon />
-            Star
+            {t('Star')}
             {stars !== null && (
               <span className='font-mono text-muted-foreground tabular-nums'>
                 {stars.toLocaleString()}
@@ -218,7 +218,7 @@ function CopySaveAsJsonButton() {
       {AsyncResult.isSuccess(result) && (
         <span className='text-green-500'>✔</span>
       )}
-      {error ? error.message : 'Copy Save as JSON'}
+      {error ? tNow(error.message) : tNow('Copy Save as JSON')}
     </Button>
   );
 }

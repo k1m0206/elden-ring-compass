@@ -240,6 +240,7 @@ function BossCell({
   pinned: boolean;
   onTogglePin: () => void;
 }) {
+  const t = useT();
   const imgSrc = bossReward(boss.flag)?.iconUrl;
   const locked = connected && !killed;
 
@@ -305,7 +306,7 @@ function BossCell({
           </span>
           {boss.note !== undefined && boss.note !== '' && (
             <span className='text-[11px] leading-tight text-stone-300/70'>
-              {boss.note}
+              {t(boss.note)}
             </span>
           )}
         </div>
@@ -320,15 +321,15 @@ function BossCell({
               killed ? 'text-green-400' : 'text-muted-foreground',
             )}
           >
-            {killed ? 'Defeated' : 'Not yet defeated'}
+            {killed ? t('Defeated') : t('Not yet defeated')}
           </span>
         )}
         <p className='text-xs text-muted-foreground'>
           {pinnable
             ? pinned
-              ? 'Pinned — click to remove from the map.'
-              : 'Click to pin this boss on the map.'
-            : 'No mapped location.'}
+              ? t('Pinned — click to remove from the map.')
+              : t('Click to pin this boss on the map.')
+            : t('No mapped location.')}
         </p>
       </TooltipContent>
     </Tooltip>

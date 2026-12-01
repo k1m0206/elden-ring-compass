@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/popover';
 import { useT } from '@/lib/i18n/locale';
 import { type EndingProgress, EndingState } from '@/lib/quests/endings';
-import { npcName } from '@/lib/quests/view-model';
+import { render } from '@/lib/quests/text';
+import { npcName, type Translate } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
 
 interface Status {
@@ -21,31 +22,40 @@ interface Status {
 const statusOf = (
   { ending, state }: EndingProgress,
   connected: boolean,
+  t: Translate,
 ): Status =>
   EndingState.$match(state, {
     Secured: () => ({
-      text: 'Secured',
+      text: t('Secured'),
       className: 'text-emerald-700 dark:text-emerald-300',
     }),
     InProgress: ({ done, total, next }) => ({
-      text: `In progress — ${String(done)}/${String(total)}${
-        next[0] === undefined ? '' : `, next: ${next[0]}`
-      }`,
+      text: t('In progress — {done}/{total}{next}', {
+        done,
+        total,
+        next:
+          next[0] === undefined
+            ? ''
+            : t(', next: {step}', { step: t(next[0]) }),
+      }),
       className: 'text-amber-700 dark:text-amber-300',
     }),
     Available: () => ({
       text:
         ending.quest === undefined
-          ? 'Always available'
-          : `${connected ? 'Not started — follow' : 'Follow'} ${npcName(ending.quest)}’s questline`,
+          ? t('Always available')
+          : t('{lead} {npc}’s questline', {
+              lead: connected ? t('Not started — follow') : t('Follow'),
+              npc: t(npcName(ending.quest)),
+            }),
       className: 'text-muted-foreground',
     }),
     LockedOut: ({ reason }) => ({
-      text: `Locked out — ${reason}`,
+      text: t('Locked out — {reason}', { reason: render(reason, t) }),
       className: 'text-muted-foreground',
     }),
     Overridden: () => ({
-      text: 'Blocked by the Frenzied Flame (cure it with Miquella’s Needle)',
+      text: t('Blocked by the Frenzied Flame (cure it with Miquella’s Needle)'),
       className: 'text-muted-foreground',
     }),
   });
@@ -75,11 +85,11 @@ export function EndingsSection({
       </h2>
       <ul className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6'>
         {Arr.map(endings, (e) => {
-          const status = statusOf(e, connected);
+          const status = statusOf(e, connected, t);
           const quest = e.ending.quest;
           const card = (
             <>
-              <span className='text-sm font-medium'>{e.ending.name}</span>
+              <span className='text-sm font-medium'>{t(e.ending.name)}</span>
               <span className={cn('line-clamp-2 text-xs', status.className)}>
                 {status.text}
               </span>
@@ -88,7 +98,7 @@ export function EndingsSection({
           return (
             <li key={e.ending.id}>
               <EndingCard
-                name={e.ending.name}
+                name={t(e.ending.name)}
                 how={e.ending.how}
                 quest={
                   quest !== undefined && linkable.has(quest) ? quest : undefined
@@ -119,6 +129,7 @@ function EndingCard({
   quest: string | undefined;
   children: ReactNode;
 }) {
+  const t = useT();
   const body = 'flex h-full flex-col gap-1 py-2 pr-8 pl-3 text-left';
   return (
     <div
@@ -137,7 +148,7 @@ function EndingCard({
       <Popover>
         <PopoverTrigger
           openOnHover
-          aria-label={`How to get ${name}`}
+          aria-label={t('How to get {ending}', { ending: name })}
           className='absolute top-1.5 right-1.5 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
         >
           <InfoIcon className='size-3.5' />

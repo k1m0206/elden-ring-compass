@@ -122,6 +122,7 @@ const MENTIONS: ReadonlyArray<Mention> = [
 ];
 
 function CoreRow({ item }: { item: CoreCredit }) {
+  const t = useT();
   return (
     <a
       href={item.href}
@@ -137,7 +138,7 @@ function CoreRow({ item }: { item: CoreCredit }) {
           <span className='text-[11px] text-muted-foreground'>{item.by}</span>
         </div>
         <p className='text-[12.5px] leading-snug text-pretty text-muted-foreground'>
-          {item.role}
+          {t(item.role)}
         </p>
       </div>
       <ExternalLinkIcon className='mt-1 ml-auto size-3.5 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground' />
@@ -146,12 +147,13 @@ function CoreRow({ item }: { item: CoreCredit }) {
 }
 
 function MentionPill({ item }: { item: Mention }) {
+  const t = useT();
   return (
     <a
       href={item.href}
       target='_blank'
       rel='noreferrer'
-      title={`${item.name} — by ${item.by}`}
+      title={t('{name} — by {by}', { name: item.name, by: item.by })}
       className='inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-[12px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground'
     >
       {item.name}
@@ -174,10 +176,9 @@ export function CreditsSection() {
             {t('Standing on the shoulders of the Tarnished')}
           </h3>
           <p className='max-w-[62ch] text-[13.5px] leading-relaxed text-pretty text-muted-foreground'>
-            Compass exists because the community reverse-engineered the save
-            format and built the tools to unpack the game. We built our own
-            extractor on top of their work to add Shadow of the Erdtree support
-            — please go star them.
+            {t(
+              'Compass exists because the community reverse-engineered the save format and built the tools to unpack the game. We built our own extractor on top of their work to add Shadow of the Erdtree support — please go star them.',
+            )}
           </p>
         </div>
       </div>
@@ -209,8 +210,9 @@ export function CreditsSection() {
       {/* Closing note */}
       <div className='flex flex-col gap-2 border-t border-border pt-4'>
         <p className='max-w-[70ch] text-[12px] leading-relaxed text-pretty'>
-          Spotted something wrong or uncredited? Corrections are always welcome
-          on{' '}
+          {t(
+            'Spotted something wrong or uncredited? Corrections are always welcome on',
+          )}{' '}
           <a
             href={REPO_URL}
             target='_blank'
@@ -222,9 +224,9 @@ export function CreditsSection() {
           .
         </p>
         <p className='max-w-[70ch] text-[11px] text-muted-foreground'>
-          Elden Ring Compass is a fan project and is not affiliated with,
-          endorsed by, or sponsored by FromSoftware or Bandai Namco
-          Entertainment.
+          {t(
+            'Elden Ring Compass is a fan project and is not affiliated with, endorsed by, or sponsored by FromSoftware or Bandai Namco Entertainment.',
+          )}
         </p>
       </div>
     </div>

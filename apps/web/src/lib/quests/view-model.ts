@@ -10,6 +10,7 @@ import {
 
 import type { DlcScope } from '../dlc';
 import { inDlcScope } from '../dlc';
+import { gameName } from '../i18n/game-text';
 import { QUESTS } from './index';
 import { flatten, Lock, type Quest, type Step, type Where } from './model';
 import {
@@ -19,6 +20,7 @@ import {
   StepState,
   Warning,
 } from './progress';
+import { type Phrase, identity as identityTranslate, render } from './text';
 
 /**
  * Presentation helpers for the Quest Compass page: everything the UI derives from `QuestProgress`
@@ -61,6 +63,19 @@ export const matchesSearch = (quest: Quest, query: string): boolean => {
 };
 
 // ── Wording ────────────────────────────────────────────────────────────────────────────────────
+// Every helper here stays a plain function so it remains unit-testable. The display side passes
+// `tr` (React's `t`) in; the default is the identity, so tests and non-UI callers keep English.
+
+/** `t` from `locale.ts`: an English message plus optional `{name}` variables. */
+export type Translate = (
+  message: string,
+  vars?: Readonly<Record<string, string | number>>,
+) => string;
+
+export const identity = identityTranslate;
+
+/** Game-data names (bosses, graces, regions) come from the official client's tables. */
+const named = (name: string): string => gameName(name);
 
 const PATH_LABEL: ReadonlyMap<string, string> = new Map(
   Arr.flatMap(QUESTS, (q) =>
@@ -79,12 +94,26 @@ export const npcName = (questId: string): string =>
   NPC_OF.get(questId) ?? questId;
 
 /** What a lock is, as the trigger that closes something: "Defeat Godrick the Grafted". */
-export const lockTrigger = (lock: Lock): string =>
+export const lockTrigger = (lock: Lock, tr: Translate = identity): string =>
   Lock.$match(lock, {
-    Gate: ({ gate }) => gate.label,
+    Gate: ({ gate }) =>
+      gate.boss === undefined
+        ? tr(gate.label)
+        : tr('Defeat {name}', { name: named(gate.boss) }),
     Decision: ({ quest, path }) =>
-      `Choose “${PATH_LABEL.get(`${quest}/${path}`) ?? path}” (${npcName(quest)})`,
-    When: ({ label }) => label,
+      tr('Choose “{path}” ({npc})', {
+        path: tr(PATH_LABEL.get(`${quest}/${path}`) ?? path),
+        npc: tr(npcName(quest)),
+      }),
+    When: ({ label }) => tr(label),
+  });
+
+/** Stable identity for a lock, for comparing "is this trigger already explained above?". */
+export const lockKey = (lock: Lock): string =>
+  Lock.$match(lock, {
+    Gate: ({ gate }) => gate.id,
+    Decision: ({ quest, path }) => `decision:${quest}/${path}`,
+    When: ({ label }) => `when:${label}`,
   });
 
 /**
@@ -92,39 +121,47 @@ export const lockTrigger = (lock: Lock): string =>
  * Erdtree"), so they read "Before you burn the Erdtree"; free-form conditions keep their wording.
  */
 export const beforePhrase = (
-  before: string,
+  before: Phrase,
   gate: string | undefined,
-): string =>
-  gate !== undefined || Str.startsWith('Choose ')(before)
-    ? `Before you ${Str.uncapitalize(before)}`
-    : `Before: ${before}`;
+  tr: Translate = identity,
+): string => {
+  const trigger = render(before, tr);
+  return gate !== undefined || Str.startsWith('Choose ')(trigger)
+    ? tr('Before you {trigger}', { trigger: Str.uncapitalize(trigger) })
+    : tr('Before: {trigger}', { trigger });
+};
 
 /** A detour's lock as "Closes once you burn the Erdtree". */
-export const closesPhrase = (lock: Lock): string =>
+export const closesPhrase = (lock: Lock, tr: Translate = identity): string =>
   Lock.$is('When')(lock)
-    ? `Closes if: ${lock.label}`
-    : `Closes once you ${Str.uncapitalize(lockTrigger(lock))}`;
+    ? tr('Closes if: {condition}', { condition: tr(lock.label) })
+    : tr('Closes once you {trigger}', {
+        trigger: Str.uncapitalize(lockTrigger(lock, tr)),
+      });
 
 /** Why a locked step can never happen, spelled out. */
 export const lockedPhrase = (
   by: StepState & { readonly _tag: 'Locked' },
+  tr: Translate = identity,
 ): string => {
   switch (by.by) {
     case 'gate': {
-      return `Closed by: ${by.reason} (already done).`;
+      return tr('Closed by: {what} (already done).', {
+        what: render(by.reason, tr),
+      });
     }
     case 'decision': {
-      return `Not taken — you ${Str.uncapitalize(by.reason)}.`;
+      return tr('Not taken — you {what}.', { what: render(by.reason, tr) });
     }
     case 'upstream': {
-      return 'Out of reach — the questline ended at an earlier step.';
+      return tr('Out of reach — the questline ended at an earlier step.');
     }
     case 'condition': {
-      return `Closed: ${by.reason}.`;
+      return tr('Closed: {what}.', { what: render(by.reason, tr) });
     }
     case 'ending':
     case 'npc': {
-      return `${by.reason}.`;
+      return tr('{what}.', { what: render(by.reason, tr) });
     }
   }
 };
@@ -135,7 +172,10 @@ const GRACE_BY_FLAG: ReadonlyMap<
 > = new Map(Arr.map(GRACES, (g) => [g.flagId, g] as const));
 
 /** Where a step happens: grace name (with region) and/or a free-form note. */
-export const whereText = (where: Where | undefined): string | undefined => {
+export const whereText = (
+  where: Where | undefined,
+  tr: Translate = identity,
+): string | undefined => {
   if (where === undefined) return undefined;
   const grace =
     where.grace === undefined ? undefined : GRACE_BY_FLAG.get(where.grace);
@@ -143,10 +183,13 @@ export const whereText = (where: Where | undefined): string | undefined => {
     grace === undefined
       ? undefined
       : grace.region === null || grace.region === grace.name
-        ? grace.name
-        : `${grace.name} (${grace.region})`;
+        ? named(grace.name)
+        : tr('{grace} ({region})', {
+            grace: named(grace.name),
+            region: named(grace.region),
+          });
   const parts = Arr.filter(
-    [graceText, where.note],
+    [graceText, where.note === undefined ? undefined : tr(where.note)],
     (s): s is string => s !== undefined && s !== '',
   );
   return Arr.isReadonlyArrayNonEmpty(parts)
@@ -247,11 +290,15 @@ const stepUrgency = Order.combine(
  */
 export const deadlineGroups = (
   progress: ReadonlyArray<QuestProgress>,
+  tr: Translate = identity,
 ): ReadonlyArray<DeadlineGroup> => {
   const flat = Arr.flatMap(progress, (p) =>
     Arr.map(deadlinesOf(p), (w) => ({ p, w })),
   );
-  const byTrigger = Arr.groupBy(flat, ({ w }) => w.gate ?? w.before);
+  const byTrigger = Arr.groupBy(
+    flat,
+    ({ w }) => w.gate ?? render(w.before, tr),
+  );
   const groups = Arr.map(Rec.toEntries(byTrigger), ([key, items]) => {
     const first = Arr.headNonEmpty(items);
     const byQuest = Arr.groupBy(items, ({ p }) => p.quest.id);
@@ -292,7 +339,7 @@ export const deadlineGroups = (
     const sorted = Arr.sort(entries, urgency);
     return {
       key,
-      heading: beforePhrase(first.w.before, first.w.gate),
+      heading: beforePhrase(first.w.before, first.w.gate, tr),
       entries: sorted,
       now: Arr.some(sorted, (e) => e.now),
       questline: Arr.some(sorted, (e) => e.questline),
@@ -307,6 +354,7 @@ export const deadlineGroups = (
  */
 export const splitDeadlines = (
   progress: ReadonlyArray<QuestProgress>,
+  tr: Translate = identity,
 ): {
   readonly soon: ReadonlyArray<DeadlineGroup>;
   readonly later: ReadonlyArray<DeadlineGroup>;
@@ -334,7 +382,7 @@ export const splitDeadlines = (
           })
         : Result.failVoid;
     });
-  const groups = deadlineGroups(progress);
+  const groups = deadlineGroups(progress, tr);
   return {
     soon: keep(groups, isSoon),
     later: Arr.sort(

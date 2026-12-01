@@ -85,7 +85,7 @@ export const commonPinColumnDef = <T extends RowData>(
                 onToggle={() => {
                   row.toggleSelected(!on);
                 }}
-                title={on ? 'Remove pin' : 'Pin on map'}
+                title={on ? tNow('Remove pin') : tNow('Pin on map')}
               />
             </div>
           )}
@@ -111,7 +111,7 @@ export const commonWikiColumnDef = <T extends RowData>(
 ): DataTableColumnDef<T> =>
   columnHelper.display({
     id: 'wiki',
-    header: 'Wiki',
+    header: () => tNow('Wiki'),
     size: 56,
     enableResizing: false,
     enableHiding: true,
@@ -126,11 +126,13 @@ export const commonWikiColumnDef = <T extends RowData>(
               href={wikiPageUrl(name)}
               target='_blank'
               rel='noreferrer'
-              title={`${name} — Elden Ring Wiki`}
+              title={tNow('{name} — Elden Ring Wiki', { name })}
               className='text-muted-foreground hover:text-foreground'
             >
               <ExternalLinkIcon className='size-3.5' />
-              <span className='sr-only'>{name} on the Elden Ring Wiki</span>
+              <span className='sr-only'>
+                {tNow('{name} on the Elden Ring Wiki', { name })}
+              </span>
             </a>
           )}
         </div>

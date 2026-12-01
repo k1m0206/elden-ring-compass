@@ -151,7 +151,7 @@ function QuestRow({
         )}
       >
         <span className='flex items-center gap-2'>
-          <span className='truncate text-sm font-medium'>{quest.npc}</span>
+          <span className='truncate text-sm font-medium'>{t(quest.npc)}</span>
           {quest.isDlc && <DlcTag />}
           {connected && warnings.active > 0 && (
             <span

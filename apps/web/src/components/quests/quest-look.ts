@@ -8,7 +8,11 @@ import {
 } from 'lucide-react';
 
 import { Outcome, StepState } from '@/lib/quests/progress';
-import { lockedPhrase } from '@/lib/quests/view-model';
+import {
+  type Translate,
+  identity,
+  lockedPhrase,
+} from '@/lib/quests/view-model';
 
 /** Tone classes shared by chips, notes and banners. Red is reserved for a locked-out questline. */
 export const TONE = {
@@ -80,7 +84,10 @@ export interface RewardLook {
 }
 
 /** Status of a reward, from the state of the step that gives it. */
-export const rewardLook = (s: StepState): RewardLook =>
+export const rewardLook = (
+  s: StepState,
+  tr: Translate = identity,
+): RewardLook =>
   StepState.$match(s, {
     Done: () => OBTAINED,
     Inferred: () => OBTAINED,
@@ -96,7 +103,7 @@ export const rewardLook = (s: StepState): RewardLook =>
     Locked: (l) => ({
       label: 'Missed',
       className: 'text-muted-foreground',
-      reason: lockedPhrase(l),
+      reason: lockedPhrase(l, tr),
       obtained: false,
       missed: true,
     }),

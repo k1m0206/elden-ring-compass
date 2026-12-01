@@ -134,28 +134,28 @@ function OverviewEmpty() {
           icon={SkullIcon}
           label={t('Bosses Defeated')}
           value='—'
-          sub='Connect to track'
+          sub={t('Connect to track')}
         />
         <Tile
           locked
           icon={SwordIcon}
           label={t('Rune Level')}
           value='—'
-          sub='Connect to track'
+          sub={t('Connect to track')}
         />
         <Tile
           locked
           icon={PackageIcon}
           label={t('Items Collected')}
           value='—'
-          sub='Connect to track'
+          sub={t('Connect to track')}
         />
         <Tile
           locked
           icon={CoinsIcon}
           label={t('Runes Held')}
           value='—'
-          sub='Connect to track'
+          sub={t('Connect to track')}
         />
       </div>
     </>

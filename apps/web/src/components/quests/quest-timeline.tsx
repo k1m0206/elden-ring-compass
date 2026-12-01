@@ -26,12 +26,15 @@ import {
   type Warning,
 } from '@/lib/quests/progress';
 import type { QuestReward } from '@/lib/quests/rewards';
+import { render } from '@/lib/quests/text';
 import {
   beforePhrase,
   closesPhrase,
   lockedPhrase,
+  lockKey,
   lockTrigger,
   type PendingDecision,
+  type Translate,
   whereText,
 } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
@@ -81,38 +84,51 @@ export function Timeline({
 
 const afterText = (
   requires: ReadonlyArray<Requirement> | undefined,
+  tr: Translate,
 ): string | undefined =>
   requires === undefined || !Arr.isReadonlyArrayNonEmpty(requires)
     ? undefined
-    : `After: ${Arr.join(
-        Arr.map(requires, (r) => r.label),
-        '; ',
-      )}`;
+    : tr('After: {steps}', {
+        steps: Arr.join(
+          Arr.map(requires, (r) => tr(r.label)),
+          tr('; '),
+        ),
+      });
 
 /** One line of plain-English context under a step, if any. */
 const stepHint = (
   state: StepState,
   step: Step,
   ctx: TimelineContext,
+  tr: Translate,
 ): string | undefined =>
   StepState.$match(state, {
     Done: () => undefined,
     Inferred: () => undefined,
     Available: () => undefined,
-    Upcoming: () => afterText(step.requires),
-    Blocked: ({ needs }) => `Waiting on: ${Arr.join(needs, '; ')}`,
+    Upcoming: () => afterText(step.requires, tr),
+    Blocked: ({ needs }) =>
+      tr('Waiting on: {steps}', {
+        steps: Arr.join(
+          Arr.map(needs, (n) => tr(n)),
+          tr('; '),
+        ),
+      }),
     Locked: (l) => {
       const { outcome } = ctx.progress;
       if (Outcome.$is('LockedOut')(outcome) && outcome.step === step.id)
-        return `This ended the questline. ${lockedPhrase(l)}`;
+        return tr('This ended the questline. {reason}', {
+          reason: lockedPhrase(l, tr),
+        });
       // An optional group says once, for all its steps, what was missed.
       if (ctx.inDetour && l.by !== 'decision') return undefined;
-      return lockedPhrase(l);
+      return lockedPhrase(l, tr);
     },
-    Unknown: () => 'May have been done — your save can’t confirm it.',
+    Unknown: () => tr('May have been done — your save can’t confirm it.'),
   });
 
 function StepRow({ step, ctx }: { step: Step; ctx: TimelineContext }) {
+  const t = useT();
   const state = stateOf(ctx, step.id);
   const done = ctx.connected && isFinished(state);
   const next = ctx.connected && isFrontier(state);
@@ -121,14 +137,14 @@ function StepRow({ step, ctx }: { step: Step; ctx: TimelineContext }) {
     (StepState.$is('Upcoming')(state) ||
       StepState.$is('Locked')(state) ||
       StepState.$is('Unknown')(state));
-  const where = whereText(step.where);
+  const where = whereText(step.where, t);
   const hint = ctx.connected
-    ? stepHint(state, step, ctx)
-    : afterText(step.requires);
+    ? stepHint(state, step, ctx, t)
+    : afterText(step.requires, t);
   const waiting = ctx.connected && StepState.$is('Blocked')(state);
   const deadline = Arr.findFirst(
     ctx.deadlinesByStep.get(step.id) ?? [],
-    (w) => !ctx.covered.has(w.before),
+    (w) => !ctx.covered.has(w.gate ?? render(w.before, t)),
   );
 
   return (
@@ -153,7 +169,7 @@ function StepRow({ step, ctx }: { step: Step; ctx: TimelineContext }) {
             later && 'text-muted-foreground/80',
           )}
         >
-          {step.label}
+          {t(step.label)}
         </span>
         <StepRewardChips
           rewards={ctx.rewardsByStep.get(step.id) ?? []}
@@ -175,22 +191,33 @@ function StepRow({ step, ctx }: { step: Step; ctx: TimelineContext }) {
           <span className='flex items-center gap-1 text-xs text-muted-foreground'>
             <MapPinIcon className='size-3 shrink-0' />
             {where}
-            {step.reload === true && ' · then rest at a grace'}
+            {step.reload === true && t(' · then rest at a grace')}
           </span>
         )}
         {!done && Option.isSome(deadline) && (
           <span className='text-xs text-amber-700 dark:text-amber-300'>
-            Do this{' '}
-            {Str.uncapitalize(
-              beforePhrase(deadline.value.before, deadline.value.gate),
-            )}
             {deadline.value.stakes === 'questline'
-              ? ', or the questline can’t be finished.'
-              : `, or you’ll miss: ${deadline.value.reward ?? 'a side reward'}.`}
+              ? t('Do this {when}, or the questline can’t be finished.', {
+                  when: beforePhrase(
+                    deadline.value.before,
+                    deadline.value.gate,
+                    t,
+                  ),
+                })
+              : t('Do this {when}, or you’ll miss: {reward}.', {
+                  when: beforePhrase(
+                    deadline.value.before,
+                    deadline.value.gate,
+                    t,
+                  ),
+                  reward: t(deadline.value.reward ?? 'a side reward'),
+                })}
           </span>
         )}
         {!done && step.note !== undefined && (
-          <span className='text-xs text-muted-foreground/80'>{step.note}</span>
+          <span className='text-xs text-muted-foreground/80'>
+            {t(step.note)}
+          </span>
         )}
       </div>
     </li>
@@ -221,16 +248,23 @@ function DetourBlock({
     Arr.every(states, (s) => isFinished(s) || StepState.$is('Locked')(s));
   const questlineGoesOn = !Outcome.$is('LockedOut')(ctx.progress.outcome);
   const status = collected
-    ? 'Done'
+    ? t('Done')
     : missed && Option.isSome(firstLocked)
-      ? `Missed: ${detour.reward}. ${lockedPhrase(firstLocked.value)}${
-          questlineGoesOn ? ' The questline continues.' : ''
-        }`
+      ? t('Missed: {reward}. {reason}', {
+          reward: t(detour.reward),
+          reason: questlineGoesOn
+            ? t('{reason} The questline continues.', {
+                reason: lockedPhrase(firstLocked.value, t),
+              })
+            : lockedPhrase(firstLocked.value, t),
+        })
       : Arr.join(
           Arr.map(detour.lockedBy ?? [], (l) =>
             Lock.$is('When')(l)
-              ? closesPhrase(l)
-              : `Do it before you ${Str.uncapitalize(lockTrigger(l))}, or you’ll miss it.`,
+              ? closesPhrase(l, t)
+              : t('Do it before you {trigger}, or you’ll miss it.', {
+                  trigger: Str.uncapitalize(lockTrigger(l, t)),
+                }),
           ),
           ' ',
         );
@@ -247,8 +281,11 @@ function DetourBlock({
           <span className='flex min-w-0 flex-col gap-0.5'>
             <span className='text-sm'>
               <span className='text-muted-foreground'>{t('Optional:')}</span>{' '}
-              {detour.label}
-              <span className='text-muted-foreground'> — {detour.reward}</span>
+              {t(detour.label)}
+              <span className='text-muted-foreground'>
+                {' — '}
+                {t(detour.reward)}
+              </span>
             </span>
             {status !== '' && (
               <span
@@ -274,7 +311,7 @@ function DetourBlock({
               inDetour: true,
               covered: new Set([
                 ...ctx.covered,
-                ...Arr.map(detour.lockedBy ?? [], lockTrigger),
+                ...Arr.map(detour.lockedBy ?? [], lockKey),
               ]),
             }}
           />
@@ -299,7 +336,8 @@ function ChoiceBlock({
   return (
     <li className='flex flex-col gap-2 rounded-lg border border-border p-3'>
       <span className='text-sm'>
-        <span className='font-semibold'>{t('Choose one:')}</span> {choice.label}
+        <span className='font-semibold'>{t('Choose one:')}</span>{' '}
+        {t(choice.label)}
       </span>
       <div className='flex flex-col gap-3'>
         {Arr.map(choice.paths, (p) => (
@@ -336,6 +374,7 @@ function PathOption({
   notTaken: boolean;
   locks: ReadonlyArray<string> | undefined;
 }) {
+  const t = useT();
   return (
     <div
       className={cn(
@@ -345,26 +384,31 @@ function PathOption({
       )}
     >
       <span className='text-sm'>
-        <span className='font-medium'>{path.label}</span>
+        <span className='font-medium'>{t(path.label)}</span>
         {path.ending !== undefined && (
           <span className='text-muted-foreground'>
             {' '}
-            — ending: {path.ending}
+            {t('— ending: {ending}', { ending: t(path.ending) })}
           </span>
         )}
         {taken && (
           <span className='text-emerald-700 dark:text-emerald-300'>
             {' '}
-            · your choice
+            {t('· your choice')}
           </span>
         )}
         {notTaken && (
-          <span className='text-muted-foreground'> · not chosen</span>
+          <span className='text-muted-foreground'> {t('· not chosen')}</span>
         )}
       </span>
       {locks !== undefined && Arr.isReadonlyArrayNonEmpty(locks) && (
         <span className='text-xs text-amber-700 dark:text-amber-300'>
-          Closes off: {Arr.join(locks, ', ')}
+          {t('Closes off: {locks}', {
+            locks: Arr.join(
+              Arr.map(locks, (l) => t(l)),
+              t(', '),
+            ),
+          })}
         </span>
       )}
       {!notTaken && Arr.isReadonlyArrayNonEmpty(path.steps) && (

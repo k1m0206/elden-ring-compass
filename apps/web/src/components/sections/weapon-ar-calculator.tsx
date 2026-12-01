@@ -9,7 +9,7 @@ import {
   scaleUpgradeLevel,
 } from '@/lib/ar';
 import { type BuildArchetype, weaponScalesWith } from '@/lib/build-archetypes';
-import { useT } from '@/lib/i18n/locale';
+import { tNow, useT } from '@/lib/i18n/locale';
 import {
   bestAffinityPerWeapon,
   type RatedWeapon,
@@ -243,7 +243,7 @@ const columnHelper = createAppColumnHelper<RatedWeapon>();
 // nested component). Mirrors the inventory tables' icon column.
 const iconColumn = columnHelper.display({
   id: 'icon',
-  header: 'Icon',
+  header: () => tNow('Icon'),
   // The icon is a fixed 40px (`size-10`) image; give the column a real width so
   // the virtualized grid layout (fixed `getSize()` widths) doesn't clip it.
   size: 56,

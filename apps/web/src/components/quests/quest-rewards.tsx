@@ -12,12 +12,13 @@ import { gameName } from '@/lib/i18n/game-text';
 import { useT } from '@/lib/i18n/locale';
 import { type QuestProgress, StepState } from '@/lib/quests/progress';
 import { type QuestReward, questRewards } from '@/lib/quests/rewards';
+import type { Translate } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
 
 import { type RewardLook, rewardLook } from './quest-look';
 
-const lookOf = (p: QuestProgress, r: QuestReward): RewardLook =>
-  rewardLook(p.states.get(r.step.id) ?? StepState.Upcoming());
+const lookOf = (p: QuestProgress, r: QuestReward, tr: Translate): RewardLook =>
+  rewardLook(p.states.get(r.step.id) ?? StepState.Upcoming(), tr);
 
 /** Item icon, or a neutral glyph when the reward has none (or isn't an item). */
 function RewardIcon({
@@ -64,8 +65,9 @@ function RewardName({ reward }: { reward: QuestReward }) {
 
 /** "Obtained" / "Next" / "Later" / "Missed" (with its reason on hover). */
 function RewardStatus({ look }: { look: RewardLook }) {
+  const t = useT();
   if (look.reason === undefined)
-    return <span className={look.className}>{look.label}</span>;
+    return <span className={look.className}>{t(look.label)}</span>;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -75,9 +77,9 @@ function RewardStatus({ look }: { look: RewardLook }) {
           look.className,
         )}
       >
-        {look.label}
+        {t(look.label)}
       </TooltipTrigger>
-      <TooltipContent className='max-w-72'>{look.reason}</TooltipContent>
+      <TooltipContent className='max-w-72'>{t(look.reason)}</TooltipContent>
     </Tooltip>
   );
 }
@@ -97,7 +99,7 @@ export function RewardsSection({
   const shown =
     connected && stillOpen
       ? Arr.filter(all, (r) => {
-          const look = lookOf(progress, r);
+          const look = lookOf(progress, r, t);
           return !look.obtained && !look.missed;
         })
       : all;
@@ -129,7 +131,7 @@ export function RewardsSection({
       {Arr.isReadonlyArrayNonEmpty(items) && (
         <ul className='grid gap-2 sm:grid-cols-2'>
           {Arr.map(items, (r) => {
-            const look = lookOf(progress, r);
+            const look = lookOf(progress, r, t);
             return (
               <li
                 key={`${r.step.id}/${r.name}`}
@@ -144,7 +146,7 @@ export function RewardsSection({
                   <span className='text-xs text-muted-foreground'>
                     {connected && <RewardStatus look={look} />}
                     {connected && r.detour !== undefined && ' · '}
-                    {r.detour !== undefined && 'optional'}
+                    {r.detour !== undefined && t('optional')}
                   </span>
                 </span>
               </li>
@@ -156,7 +158,7 @@ export function RewardsSection({
       {Arr.isReadonlyArrayNonEmpty(unlocks) && (
         <ul className='flex flex-col gap-1 text-sm'>
           {Arr.map(unlocks, (r) => {
-            const look = lookOf(progress, r);
+            const look = lookOf(progress, r, t);
             return (
               <li
                 key={`${r.step.id}/${r.name}`}
@@ -169,7 +171,7 @@ export function RewardsSection({
                   aria-hidden
                   className='size-3.5 text-muted-foreground'
                 />
-                <span>Unlocks {gameName(r.name)}</span>
+                <span>{t('Unlocks {name}', { name: gameName(r.name) })}</span>
                 <span className='text-xs text-muted-foreground'>
                   {connected && <RewardStatus look={look} />}
                   {connected && r.detour !== undefined && ' · '}
@@ -198,6 +200,7 @@ export function StepRewardChips({
   rewards: ReadonlyArray<QuestReward>;
   muted: boolean;
 }) {
+  const t = useT();
   if (!Arr.isReadonlyArrayNonEmpty(rewards)) return null;
   return (
     <span
@@ -210,7 +213,7 @@ export function StepRewardChips({
         >
           <RewardIcon reward={r} className='size-4' />
           {r.kind === 'unlock'
-            ? `Unlocks ${gameName(r.name)}`
+            ? t('Unlocks {name}', { name: gameName(r.name) })
             : gameName(r.name)}
         </span>
       ))}

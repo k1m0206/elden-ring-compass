@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { useT } from '@/lib/i18n/locale';
 import { Outcome, type QuestProgress, Warning } from '@/lib/quests/progress';
 import { questRewards } from '@/lib/quests/rewards';
+import { render } from '@/lib/quests/text';
 import {
   deadlinesOf,
   pendingDecisions,
@@ -58,7 +59,7 @@ export function QuestDetail({
     <Card className='gap-5'>
       <CardHeader className='gap-2'>
         <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
-          <h2 className='text-xl font-semibold'>{quest.npc}</h2>
+          <h2 className='text-xl font-semibold'>{t(quest.npc)}</h2>
           {quest.isDlc && <DlcTag />}
           {connected && <OutcomeChip outcome={outcome} />}
           <span className='ml-auto'>
@@ -66,7 +67,7 @@ export function QuestDetail({
           </span>
         </div>
         <p className='max-w-prose text-sm text-muted-foreground'>
-          {quest.blurb}
+          {t(quest.blurb)}
         </p>
         {connected && progress.total > 0 && (
           <Progress
@@ -75,7 +76,10 @@ export function QuestDetail({
             className='max-w-xs items-center gap-2'
           >
             <span className='order-last text-xs whitespace-nowrap text-muted-foreground'>
-              {progress.done} of {progress.total} steps
+              {t('{done} of {total} steps', {
+                done: progress.done,
+                total: progress.total,
+              })}
             </span>
           </Progress>
         )}
@@ -84,13 +88,18 @@ export function QuestDetail({
       <CardContent className='flex flex-col gap-4'>
         {connected && Outcome.$is('LockedOut')(outcome) && (
           <Note tone='danger' title={t('This questline can’t be finished')}>
-            {outcome.reason}
+            {render(outcome.reason, t)}
             {outcome.step !== undefined &&
-              ` — “${stepLabel(quest, outcome.step)}” can no longer happen.`}
+              t(' — “{step}” can no longer happen.', {
+                step: t(stepLabel(quest, outcome.step)),
+              })}
           </Note>
         )}
         {connected && hostile && (
-          <Note tone='next' title={`${quest.npc} is hostile`}>
+          <Note
+            tone='next'
+            title={t('{npc} is hostile', { npc: t(quest.npc) })}
+          >
             {t(
               'Absolve the sin at the Church of Vows to continue the questline.',
             )}

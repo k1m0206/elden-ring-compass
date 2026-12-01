@@ -254,8 +254,12 @@ export function BuildPlannerSection() {
           <CardTitle>{t('What do you want to play?')}</CardTitle>
           <CardDescription>
             {slot
-              ? 'Pre-selected from your save. Pick a playstyle and the advice below retargets to it.'
-              : 'Pick a playstyle to plan toward, or connect a save for advice tailored to your character.'}
+              ? t(
+                  'Pre-selected from your save. Pick a playstyle and the advice below retargets to it.',
+                )
+              : t(
+                  'Pick a playstyle to plan toward, or connect a save for advice tailored to your character.',
+                )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -276,7 +280,7 @@ export function BuildPlannerSection() {
                   value={a.key}
                   variant='outline'
                   size='sm'
-                  title={a.blurb}
+                  title={t(a.blurb)}
                   className='gap-1.5 data-[state=on]:border-primary/60 data-[state=on]:bg-primary/10 data-[state=on]:text-foreground'
                 >
                   <Icon className='size-4' />
@@ -296,7 +300,7 @@ export function BuildPlannerSection() {
           </ToggleGroup>
           {archetype && (
             <p className='mt-3 text-sm text-muted-foreground'>
-              {archetype.blurb}
+              {t(archetype.blurb)}
             </p>
           )}
         </CardContent>
@@ -309,14 +313,15 @@ export function BuildPlannerSection() {
           icon={<PackageCheckIcon className='size-4' />}
           title={
             archetype
-              ? `Best ${archetype.label} weapon you own`
-              : 'Best weapon you own'
+              ? t('Best {build} weapon you own', { build: t(archetype.label) })
+              : t('Best weapon you own')
           }
         >
           {!slot ? (
             <Muted>
-              Connect a save to see the best weapon you already own for this
-              build.
+              {t(
+                'Connect a save to see the best weapon you already own for this build.',
+              )}
             </Muted>
           ) : bestOwnedForBuild ? (
             <>
@@ -325,38 +330,45 @@ export function BuildPlannerSection() {
                 lead='Equip this:'
                 context={
                   archetype
-                    ? `best fit at a ${archetype.label} stat spread`
+                    ? t('best fit at a {build} stat spread', {
+                        build: t(archetype.label),
+                      })
                     : undefined
                 }
               />
               {strongestOwned && strongestOwned.id !== bestOwnedForBuild.id && (
                 <Muted>
-                  Hardest-hitter right now (any build):{' '}
+                  {t('Hardest-hitter right now (any build):')}{' '}
                   <strong className='text-foreground'>
                     {gameName(strongestOwned.name)}
                   </strong>{' '}
-                  {strongestOwned.ar} AR at your Lvl {currentLevel}.
+                  {t('{ar} AR at your Lvl {level}.', {
+                    ar: strongestOwned.ar,
+                    level: currentLevel,
+                  })}
                 </Muted>
               )}
               {statusBuild && (
                 <Muted>
-                  Ranked by raw AR — bleed/status buildup isn&apos;t modelled
-                  yet.
+                  {t(
+                    'Ranked by raw AR — bleed/status buildup isn’t modelled yet.',
+                  )}
                 </Muted>
               )}
             </>
           ) : (
             <Muted>
-              You don&apos;t own a weapon that scales for this build yet — see
-              &ldquo;Aim for&rdquo;.
+              {t(
+                'You don’t own a weapon that scales for this build yet — see “Aim for”.',
+              )}
               {strongestOwned && (
                 <>
                   {' '}
-                  Your current hardest-hitter is{' '}
+                  {t('Your current hardest-hitter is')}{' '}
                   <strong className='text-foreground'>
                     {gameName(strongestOwned.name)}
                   </strong>{' '}
-                  ({strongestOwned.ar} AR).
+                  {t('({ar} AR).', { ar: strongestOwned.ar })}
                 </>
               )}
             </Muted>
@@ -366,7 +378,11 @@ export function BuildPlannerSection() {
         {/* CHASE: the best weapon you don't own yet for this build. */}
         <AdvisorCard
           icon={<TargetIcon className='size-4' />}
-          title={archetype ? `Aim for (${archetype.label})` : 'Aim for'}
+          title={
+            archetype
+              ? t('Aim for ({build})', { build: t(archetype.label) })
+              : t('Aim for')
+          }
         >
           {bestObtainable ? (
             <>
@@ -377,8 +393,10 @@ export function BuildPlannerSection() {
                   slot &&
                   bestOwnedForBuild &&
                   bestObtainable.ar > bestOwnedForBuild.ar
-                    ? `+${bestObtainable.ar - bestOwnedForBuild.ar} AR over your best owned`
-                    : 'top pick for this build'
+                    ? t('+{ar} AR over your best owned', {
+                        ar: bestObtainable.ar - bestOwnedForBuild.ar,
+                      })
+                    : t('top pick for this build')
                 }
               />
               <Muted>{t('Where to find it on the map is coming next.')}</Muted>
@@ -420,10 +438,12 @@ export function BuildPlannerSection() {
             <div>
               <CardTitle>{t('Target attributes')}</CardTitle>
               <CardDescription>
-                Ticks mark soft caps.{' '}
+                {t('Ticks mark soft caps.')}{' '}
                 {archetype
-                  ? `Seeded from the ${archetype.label} build.`
-                  : 'Custom build.'}
+                  ? t('Seeded from the {build} build.', {
+                      build: t(archetype.label),
+                    })
+                  : t('Custom build.')}
               </CardDescription>
             </div>
             <Button
@@ -433,7 +453,12 @@ export function BuildPlannerSection() {
               onClick={resetTarget}
               title={
                 dirty
-                  ? `Reset to the ${archetype?.label ?? 'detected'} build`
+                  ? t('Reset to the {build} build', {
+                      build:
+                        archetype === undefined
+                          ? t('detected')
+                          : t(archetype.label),
+                    })
                   : undefined
               }
             >
@@ -457,7 +482,7 @@ export function BuildPlannerSection() {
                   {Arr.map(m.softCaps, (cap) => (
                     <span
                       key={cap}
-                      title={`Soft cap at ${cap}`}
+                      title={t('Soft cap at {cap}', { cap })}
                       className='pointer-events-none absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/50 ring-2 ring-background'
                       style={{ left: `${((cap - 1) / 98) * 100}%` }}
                     />
@@ -477,8 +502,10 @@ export function BuildPlannerSection() {
               <CardTitle>{t('Derived stats')}</CardTitle>
               <CardDescription>
                 {slot
-                  ? 'Exact from your save (modelled only for stats you change).'
-                  : 'HP, FP, stamina & equip load for this build.'}
+                  ? t(
+                      'Exact from your save (modelled only for stats you change).',
+                    )
+                  : t('HP, FP, stamina & equip load for this build.')}
               </CardDescription>
             </CardHeader>
             <CardContent className='grid grid-cols-2 gap-3'>
@@ -525,7 +552,7 @@ export function BuildPlannerSection() {
               {slot && (
                 <div className='flex items-center justify-between'>
                   <span className='text-sm text-muted-foreground'>
-                    From your Lvl {currentLevel}
+                    {t('From your Lvl {level}', { level: currentLevel })}
                   </span>
                   <span className='font-mono font-semibold tabular-nums'>
                     {/* runesBetween returns 0 when the target is at or below the
@@ -533,7 +560,7 @@ export function BuildPlannerSection() {
                         respec (Rennala's Rebirth) costs a Larval Tear, not runes,
                         so there's genuinely no rune cost to "reach" a lower build. */}
                     {runesBetween(currentLevel, levelTarget).toLocaleString()}
-                    {levelTarget < currentLevel ? ' — below your level' : ''}
+                    {levelTarget < currentLevel ? t(' — below your level') : ''}
                   </span>
                 </div>
               )}
@@ -631,6 +658,7 @@ function AdvisorLine({
   context?: string | undefined;
   muted?: boolean;
 }) {
+  const t = useT();
   return (
     <p className={cn('text-sm', muted === true && 'text-muted-foreground')}>
       <span
@@ -638,14 +666,14 @@ function AdvisorLine({
           muted === true ? 'text-muted-foreground' : 'text-muted-foreground',
         )}
       >
-        {lead}{' '}
+        {t(lead)}{' '}
       </span>
       <strong className='text-foreground'>{gameName(weapon.name)}</strong>{' '}
       <span className='font-mono text-foreground tabular-nums'>
-        {weapon.ar} AR
+        {t('{ar} AR', { ar: weapon.ar })}
       </span>
       {context !== undefined && context !== '' && (
-        <span className='text-muted-foreground'> · {context}</span>
+        <span className='text-muted-foreground'> · {t(context)}</span>
       )}
     </p>
   );
@@ -672,7 +700,7 @@ function LevelUpAdvice({
     if (current.vigor < Math.min(target.vigor, 40) && need('vigor') > 0)
       return {
         key: 'vigor' as Attr8Key,
-        reason: 'health is low — most builds want ~40 Vigor first',
+        reason: t('health is low — most builds want ~40 Vigor first'),
       };
     const prim = Option.getOrUndefined(
       Arr.findFirst(primary, (k) => need(k) > 0),
@@ -680,21 +708,26 @@ function LevelUpAdvice({
     if (prim)
       return {
         key: prim,
-        reason: `your main damage stat (${need(prim)} to target)`,
+        reason: t('your main damage stat ({n} to target)', {
+          n: need(prim),
+        }),
       };
     if (need('mind') > 0)
-      return { key: 'mind' as Attr8Key, reason: 'more FP for casts' };
+      return { key: 'mind' as Attr8Key, reason: t('more FP for casts') };
     if (need('endurance') > 0)
-      return { key: 'endurance' as Attr8Key, reason: 'stamina + equip load' };
+      return {
+        key: 'endurance' as Attr8Key,
+        reason: t('stamina + equip load'),
+      };
     if (need('vigor') > 0)
-      return { key: 'vigor' as Attr8Key, reason: 'more survivability' };
+      return { key: 'vigor' as Attr8Key, reason: t('more survivability') };
     const any = Option.getOrUndefined(
       Arr.findFirst(
         Arr.map(ATTR_META, (m) => m.key),
         (k) => need(k) > 0,
       ),
     );
-    return any ? { key: any, reason: 'toward your target build' } : null;
+    return any ? { key: any, reason: t('toward your target build') } : null;
   })();
 
   const label = (k: Attr8Key) =>
@@ -704,20 +737,22 @@ function LevelUpAdvice({
   if (!rec)
     return (
       <Muted>
-        You&apos;ve already hit this build&apos;s targets. Spend freely.
+        {t('You’ve already hit this build’s targets. Spend freely.')}
       </Muted>
     );
 
   return (
     <>
       <p className='text-sm'>
-        Put your next point in{' '}
-        <strong className='text-foreground'>{label(rec.key)}</strong>{' '}
+        {t('Put your next point in')}{' '}
+        <strong className='text-foreground'>{t(label(rec.key))}</strong>{' '}
         <span className='font-mono text-muted-foreground'>
           {current[rec.key]} → {target[rec.key]}
         </span>
       </p>
-      <Muted>{rec.reason}. Remaining to your target:</Muted>
+      <Muted>
+        {t('{reason}. Remaining to your target:', { reason: rec.reason })}
+      </Muted>
       <div className='flex flex-wrap gap-1.5'>
         {Arr.map(
           Arr.filter(ATTR_META, (m) => need(m.key) > 0),
@@ -732,8 +767,9 @@ function LevelUpAdvice({
         )}
       </div>
       <Muted>
-        How much Vigor is up to you — drag its slider to set your own health
-        target.
+        {t(
+          'How much Vigor is up to you — drag its slider to set your own health target.',
+        )}
       </Muted>
     </>
   );
@@ -769,7 +805,7 @@ function RespecVerdict({
   const label = (k: Attr8Key) =>
     Option.getOrUndefined(Arr.findFirst(ATTR_META, (m) => m.key === k))
       ?.label ?? k;
-  const buildLabel = archetype?.label ?? 'this';
+  const buildLabel = archetype === undefined ? t('this') : t(archetype.label);
 
   // Only *offensive* points sunk into a stat this build doesn't use are "stranded"
   // — those are what a respec actually reclaims. Vigor/Mind/Endurance are personal
@@ -811,42 +847,63 @@ function RespecVerdict({
     <>
       {needsRespec ? (
         <p className='text-sm'>
-          <strong className='text-foreground'>{t('Respec worth it.')}</strong> ~
-          {stranded} points sit in {Arr.join(strandedLabels, ' & ')} — stats a{' '}
-          {buildLabel} build doesn&apos;t use.
+          <strong className='text-foreground'>{t('Respec worth it.')}</strong>{' '}
+          {t(
+            '~{n} points sit in {stats} — stats a {build} build doesn’t use.',
+            {
+              n: stranded,
+              stats: Arr.join(
+                Arr.map(strandedLabels, (l) => t(l)),
+                ' 与 ',
+              ),
+              build: buildLabel,
+            },
+          )}
         </p>
       ) : mismatch && equipped ? (
         <p className='text-sm'>
           <strong className='text-foreground'>{t('Loadout mismatch.')}</strong>{' '}
-          Your {gameName(equipped.name)} scales with{' '}
-          {Arr.join(
-            Arr.map(
-              scaleAttrsOf(equipped.scaling.scaling),
-              (a) => SCALING_LABEL[a],
-            ),
-            '/',
-          )}
-          , but a {buildLabel} build leans on{' '}
-          {archetype
-            ? Arr.join(
-                Arr.map(archetype.scaleAttrs, (a) => SCALING_LABEL[a]),
+          {t(
+            'Your {weapon} scales with {weaponStats}, but a {build} build leans on {buildStats}. Swap weapon — your stats are fine.',
+            {
+              weapon: gameName(equipped.name),
+              weaponStats: Arr.join(
+                Arr.map(scaleAttrsOf(equipped.scaling.scaling), (a) =>
+                  t(SCALING_LABEL[a]),
+                ),
                 '/',
-              )
-            : undefined}
-          . Swap weapon — your stats are fine.
+              ),
+              build: buildLabel,
+              buildStats:
+                archetype === undefined
+                  ? ''
+                  : Arr.join(
+                      Arr.map(archetype.scaleAttrs, (a) => t(SCALING_LABEL[a])),
+                      '/',
+                    ),
+            },
+          )}
         </p>
       ) : (
         <p className='text-sm'>
           <strong className='text-foreground'>{t('No respec needed.')}</strong>{' '}
-          Your offensive stats already suit a {buildLabel} build. Vigor, Mind
-          &amp; Endurance are your call.
+          {t(
+            'Your offensive stats already suit a {build} build. Vigor, Mind & Endurance are your call.',
+            { build: buildLabel },
+          )}
         </p>
       )}
       {needsRespec && extraLevels > 0 && (
         <Muted>
-          You&apos;d also need {extraLevels} more levels ({currentLevel}→
-          {levelTarget}) ·{' '}
-          {runesBetween(currentLevel, levelTarget).toLocaleString()} runes.
+          {t(
+            'You’d also need {levels} more levels ({from}→{to}) · {runes} runes.',
+            {
+              levels: extraLevels,
+              from: currentLevel,
+              to: levelTarget,
+              runes: runesBetween(currentLevel, levelTarget).toLocaleString(),
+            },
+          )}
         </Muted>
       )}
     </>

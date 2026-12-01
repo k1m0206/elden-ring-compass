@@ -21,6 +21,7 @@ import {
   StepState,
   Warning,
 } from './progress';
+import { phrase } from './text';
 
 // Synthetic questlines exercising each rule of the model, independent of real game flags.
 
@@ -140,7 +141,7 @@ describe('quest progress', () => {
       expect.objectContaining({
         _tag: 'Deadline',
         step: 'h1',
-        before: 'Take the shortcut',
+        before: phrase('Take the shortcut'),
         gate: 'shortcut',
         stakes: 'reward',
         reward: 'Hat',
@@ -153,7 +154,10 @@ describe('quest progress', () => {
       expect.objectContaining({
         _tag: 'Deadline',
         step: 'x1',
-        before: 'Choose “Betray Alpha” (Alpha)',
+        before: phrase('Choose “{path}” ({npc})', {
+          path: 'Betray Alpha',
+          npc: 'Alpha',
+        }),
         stakes: 'questline',
       }),
     ]);
@@ -221,7 +225,7 @@ describe('quest progress', () => {
     expect(a?.states.get('h1')).toEqual({
       _tag: 'Locked',
       by: 'gate',
-      reason: 'Take the shortcut',
+      reason: phrase('Take the shortcut'),
     });
     expect(states(a)).toMatchObject({ h2: 'Locked:gate' });
     expect(warningsOf(a, 'Deadline')).toEqual([]);
@@ -231,7 +235,7 @@ describe('quest progress', () => {
     const g = derive(900).get('gamma');
     expect(g?.outcome).toEqual({
       _tag: 'LockedOut',
-      reason: 'Take the shortcut',
+      reason: phrase('Take the shortcut'),
       step: 's1',
     });
     expect(states(g)).toEqual({ s1: 'Locked:gate', s2: 'Locked:upstream' });
@@ -251,7 +255,10 @@ describe('quest progress', () => {
     });
     expect(all.get('beta')?.outcome).toEqual({
       _tag: 'LockedOut',
-      reason: 'Chose “Betray Alpha” (Alpha)',
+      reason: phrase('Chose “{path}” ({npc})', {
+        path: 'Betray Alpha',
+        npc: 'Alpha',
+      }),
       step: 'x1',
     });
   });
@@ -270,7 +277,7 @@ describe('quest progress', () => {
     const a = derive(1, 103).get('alpha');
     expect(a?.outcome).toEqual({
       _tag: 'LockedOut',
-      reason: 'Alpha is dead',
+      reason: phrase('{npc} is dead', { npc: 'Alpha' }),
       step: undefined,
     });
     expect(states(a)).toMatchObject({ a1: 'Done', a2: 'Locked:npc' });
@@ -349,7 +356,7 @@ describe('quest progress', () => {
     // Killed before the story got there: locked out.
     expect(run(81, 603)?.outcome).toEqual({
       _tag: 'LockedOut',
-      reason: 'Omega is dead',
+      reason: phrase('{npc} is dead', { npc: 'Omega' }),
       step: undefined,
     });
   });
@@ -383,11 +390,11 @@ describe('quest progress', () => {
     expect(run(4)?.states.get('s1')?._tag).toBe('Available');
     expect(run(5)?.states.get('s1')?._tag).toBe('Done');
     expect(warningsOf(run(4), 'Deadline')).toEqual([
-      expect.objectContaining({ before: 'Sigma leaves' }),
+      expect.objectContaining({ before: phrase('Sigma leaves') }),
     ]);
     expect(run(4, 91)?.outcome).toEqual({
       _tag: 'LockedOut',
-      reason: 'Sigma has left',
+      reason: phrase('Sigma has left'),
       step: 's1',
     });
   });
@@ -440,7 +447,7 @@ describe('quest progress', () => {
     expect(states(run(new Map(), 70))).toMatchObject({ d1: 'Available' });
     expect(run(new Map([[TOKEN, 1]]), 71)?.outcome).toEqual({
       _tag: 'LockedOut',
-      reason: 'Delta left for good',
+      reason: phrase('Delta left for good'),
       step: 'd2',
     });
   });

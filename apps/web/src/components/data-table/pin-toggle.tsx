@@ -1,4 +1,5 @@
 import { MapPinGlyph } from '@/components/icons/map-pin-glyph';
+import { tNow } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 
 /**
@@ -49,7 +50,7 @@ export function PinUnavailable() {
   return (
     <span
       className='inline-flex size-[30px] items-center justify-center'
-      title="No map data — can't be pinned"
+      title={tNow('No map data — can\u2019t be pinned')}
     >
       <span className='block h-0.5 w-2.5 rounded-sm bg-muted-foreground/35' />
     </span>

@@ -1,6 +1,7 @@
 import { Array as Arr, Data, Option, Result } from 'effect';
 
 import { type EvalEnv, holds, type SaveFacts } from './cond';
+import type { Gate } from './gates';
 import {
   type Choice,
   type Detour,
@@ -12,6 +13,7 @@ import {
   QuestNode,
   type Step,
 } from './model';
+import { type Phrase, phrase } from './text';
 
 // ── Derived state ───────────────────────────────────────────────────────────────────────────────
 
@@ -36,7 +38,7 @@ export type StepState =
   /** Further down the line: earlier steps come first. */
   | { readonly _tag: 'Upcoming' }
   /** Permanently impossible. */
-  | { readonly _tag: 'Locked'; readonly by: LockKind; readonly reason: string }
+  | { readonly _tag: 'Locked'; readonly by: LockKind; readonly reason: Phrase }
   /** Behind the player's progress (a passed detour step, or a fork's path) and unprovable. */
   | { readonly _tag: 'Unknown' };
 
@@ -63,7 +65,7 @@ export type Outcome =
   /** Can never be completed: a required step is locked, or the NPC is gone. */
   | {
       readonly _tag: 'LockedOut';
-      readonly reason: string;
+      readonly reason: Phrase;
       readonly step: string | undefined;
     };
 
@@ -77,7 +79,7 @@ export type Warning =
       readonly quest: string;
       readonly step: string;
       readonly stepLabel: string;
-      readonly before: string;
+      readonly before: Phrase;
       /** Shared gate id, so the UI can group every warning for the same trigger. */
       readonly gate: string | undefined;
       /** Missing it ends the questline, or only costs `reward`. */
@@ -147,9 +149,15 @@ type DerivedProgress = QuestProgress & {
 /** How a lock reads once it has fired ("Chose …") and as a warning before it fires ("Choose …"). */
 interface LockText {
   readonly by: LockKind;
-  readonly reason: string;
-  readonly before: string;
+  readonly reason: Phrase;
+  readonly before: Phrase;
 }
+
+/** A gate as a trigger phrase: boss gates keep the name separate so it can be localized. */
+const gateTrigger = (gate: Gate): Phrase =>
+  gate.boss === undefined
+    ? phrase(gate.label)
+    : phrase('Defeat {name}', { name: gate.boss });
 
 /**
  * Derive every questline's progress from one save. Cross-questline references (`Reached`,
@@ -203,22 +211,25 @@ export function deriveQuests(
     Lock.$match(lock, {
       Gate: ({ gate }) => ({
         by: 'gate' as const,
-        reason: gate.label,
-        before: gate.label,
+        reason: gateTrigger(gate),
+        before: gateTrigger(gate),
       }),
       Decision: ({ quest, path }) => {
         const ix = index.get(quest);
-        const what = `“${ix?.pathById.get(path)?.label ?? path}” (${ix?.quest.npc ?? quest})`;
+        const vars = {
+          path: ix?.pathById.get(path)?.label ?? path,
+          npc: ix?.quest.npc ?? quest,
+        };
         return {
           by: 'decision' as const,
-          reason: `Chose ${what}`,
-          before: `Choose ${what}`,
+          reason: phrase('Chose “{path}” ({npc})', vars),
+          before: phrase('Choose “{path}” ({npc})', vars),
         };
       },
       When: ({ label, happened }) => ({
         by: 'condition' as const,
-        reason: happened ?? label,
-        before: label,
+        reason: phrase(happened ?? label),
+        before: phrase(label),
       }),
     });
 
@@ -270,7 +281,7 @@ const lockFires = (lock: Lock, env: EvalEnv): boolean =>
 /** The first locked required step of a sequence that can therefore never complete. */
 interface Lockout {
   readonly step: string;
-  readonly reason: string;
+  readonly reason: Phrase;
 }
 
 interface SeqResult {
@@ -323,7 +334,9 @@ function deriveOne(
     if (upstream)
       return StepState.Locked({
         by: 'upstream',
-        reason: `Unreachable: “${ix.stepById.get(upstream.step)?.label ?? upstream.step}” is locked`,
+        reason: phrase('Unreachable: “{step}” is locked', {
+          step: ix.stepById.get(upstream.step)?.label ?? upstream.step,
+        }),
       });
     if (!reachable) return StepState.Upcoming();
     const needs = Arr.filterMap(s.requires ?? [], (r) =>
@@ -366,7 +379,7 @@ function deriveOne(
           p.steps,
           StepState.Locked({
             by: 'decision',
-            reason: `Chose “${first.label}”`,
+            reason: phrase('Chose “{path}”', { path: first.label }),
           }),
         );
     }
@@ -435,7 +448,7 @@ function deriveOne(
           [node],
           StepState.Locked({
             by: 'ending',
-            reason: `Questline ended: ${ending}`,
+            reason: phrase('Questline ended: {ending}', { ending }),
           }),
         );
         return;
@@ -486,9 +499,9 @@ function deriveOne(
     diesAfter !== undefined && isFinished(states.get(diesAfter));
   const npcGone =
     !scriptedEnd && flagOn(quest.status?.dead)
-      ? `${quest.npc} is dead`
+      ? phrase('{npc} is dead', { npc: quest.npc })
       : !scriptedEnd && flagOn(quest.status?.hostilePermanent)
-        ? `${quest.npc} is permanently hostile`
+        ? phrase('{npc} is permanently hostile', { npc: quest.npc })
         : Option.getOrUndefined(
             Option.map(questLock, (l) => describeLock(l).reason),
           );

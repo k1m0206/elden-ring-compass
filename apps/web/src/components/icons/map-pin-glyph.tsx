@@ -142,3 +142,48 @@ export function ItemPinGlyph({
     </svg>
   );
 }
+
+/**
+ * NPC pin glyph — a speech bubble, matching the NPC markers drawn by `pinIcon`
+ * in `leaflet-map.tsx`. A fourth silhouette so quest NPCs don't read as graces,
+ * bosses or items on a dense map.
+ */
+export function NpcPinGlyph({
+  filled = false,
+  className,
+  style,
+}: {
+  filled?: boolean | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+}) {
+  return (
+    <svg
+      width='24'
+      height='24'
+      viewBox='0 0 24 24'
+      className={className}
+      style={style}
+      fill={filled ? 'currentColor' : 'none'}
+      stroke='currentColor'
+      strokeWidth={1.75}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      {filled ? (
+        <path
+          fillRule='evenodd'
+          clipRule='evenodd'
+          d='M5 3.6h14a3.4 3.4 0 0 1 3.4 3.4v7a3.4 3.4 0 0 1-3.4 3.4h-6.6L7 21.4v-4H5A3.4 3.4 0 0 1 1.6 14V7A3.4 3.4 0 0 1 5 3.6Z M9 8.4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3Z M15 8.4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3Z'
+        />
+      ) : (
+        <>
+          <path d='M5 3.6h14a3.4 3.4 0 0 1 3.4 3.4v7a3.4 3.4 0 0 1-3.4 3.4h-6.6L7 21.4v-4H5A3.4 3.4 0 0 1 1.6 14V7A3.4 3.4 0 0 1 5 3.6Z' />
+          <circle cx='9' cy='9.9' r='1.5' />
+          <circle cx='15' cy='9.9' r='1.5' />
+        </>
+      )}
+    </svg>
+  );
+}

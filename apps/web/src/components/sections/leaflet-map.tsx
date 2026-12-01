@@ -48,7 +48,7 @@ import {
 import { wikiNameForBoss, wikiPageUrl } from '@/lib/wiki';
 
 /** What kind of thing a pin represents — drives its hover/popup content. */
-type PinKind = 'grace' | 'boss' | 'item' | 'player' | 'bloodstain';
+type PinKind = 'grace' | 'boss' | 'item' | 'npc' | 'player' | 'bloodstain';
 
 /** A map pin already resolved to a specific master (`M00`/`M10`) + master pixel. */
 export interface MapPin {
@@ -201,13 +201,15 @@ const PIN_COLOR = {
   bossOff: '#8a4040',
   itemOn: '#3cbfdb',
   itemOff: '#356e7a',
+  npc: '#a98bf0',
   default: '#a89a87',
 } as const;
 
-type PinKindShown = 'grace' | 'boss' | 'item' | 'other';
+type PinKindShown = 'grace' | 'boss' | 'item' | 'npc' | 'other';
 
 function pinKindOf(kind: string): PinKindShown {
-  if (kind === 'grace' || kind === 'boss' || kind === 'item') return kind;
+  if (kind === 'grace' || kind === 'boss' || kind === 'item' || kind === 'npc')
+    return kind;
   return 'other';
 }
 
@@ -219,6 +221,7 @@ function categoryColor(kind: string, discovered?: boolean): string {
     return discovered === false ? PIN_COLOR.bossOff : PIN_COLOR.bossOn;
   if (shape === 'item')
     return discovered === false ? PIN_COLOR.itemOff : PIN_COLOR.itemOn;
+  if (shape === 'npc') return PIN_COLOR.npc;
   return PIN_COLOR.default;
 }
 
@@ -259,6 +262,16 @@ const PIN_SHAPE: Record<
     anchor: [9.5, 9.5],
     outline: 'M12 2.4 21.6 12 12 21.6 2.4 12Z',
     detail: '<circle cx="12" cy="12" r="2.3" fill="#fff"/>',
+  },
+  // Speech bubble — quest NPCs, placed at the grace their current step points at.
+  npc: {
+    size: 24,
+    anchor: [12, 21],
+    outline:
+      'M5 3.6h14a3.4 3.4 0 0 1 3.4 3.4v7a3.4 3.4 0 0 1-3.4 3.4h-6.6L7 21.4v-4H5A3.4 3.4 0 0 1 1.6 14V7A3.4 3.4 0 0 1 5 3.6Z',
+    detail:
+      '<circle cx="9" cy="9.9" r="1.5" fill="#15100c"/>' +
+      '<circle cx="15" cy="9.9" r="1.5" fill="#15100c"/>',
   },
   // Anything we don't classify yet — the old neutral teardrop.
   other: {
@@ -438,6 +451,17 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
               {t('{count} locations on map', { count: pin.locationCount })}
             </p>
           )}
+        </>
+      )}
+
+      {pin.kind === 'npc' && (
+        <>
+          {pin.area !== undefined && pin.area !== '' && (
+            <p>{gameName(pin.area)}</p>
+          )}
+          <p className='text-[11px] opacity-70'>
+            {t('Placed at the grace this step points at')}
+          </p>
         </>
       )}
 

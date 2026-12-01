@@ -40,6 +40,7 @@ import {
   BossPinGlyph,
   ItemPinGlyph,
   MapPinGlyph,
+  NpcPinGlyph,
 } from '@/components/icons/map-pin-glyph';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
@@ -59,6 +60,8 @@ import {
 } from '@/lib/inventory-catalog';
 import { playerToMasterPixel, REALM_LABEL } from '@/lib/map-affine';
 import { mapManifestAtom, mapTileIndexAtom } from '@/lib/map-tiles';
+import { useQuestCompass } from '@/lib/quests/use-quest-progress';
+import { npcName } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
 import { eventsDbView } from '@/lib/vm/events';
 import {
@@ -102,12 +105,13 @@ const HIDDEN_MAP_IDS = new Set(['M11']);
  */
 const SHORT_MAP_NAME: Record<string, string> = REALM_LABEL;
 
-/** The three toggleable content layers a pin can belong to. */
-type LayerKey = 'graces' | 'bosses' | 'items';
+/** The toggleable content layers a pin can belong to. */
+type LayerKey = 'graces' | 'bosses' | 'items' | 'npcs';
 function pinLayer(category: string): LayerKey {
   const c = Str.toLowerCase(category);
   if (Str.includes('grace')(c)) return 'graces';
   if (Str.includes('boss')(c)) return 'bosses';
+  if (Str.includes('npc')(c)) return 'npcs';
   return 'items';
 }
 
@@ -116,6 +120,7 @@ const KIND_COLOR = {
   grace: '#ecbd4a',
   boss: '#e24a4a',
   item: '#3cbfdb',
+  npc: '#a98bf0',
 } as const;
 
 /** Search-result type tag (singular layer name per pin kind). */
@@ -123,12 +128,14 @@ const KIND_LABEL: Record<string, string> = {
   grace: 'Graces',
   boss: 'Bosses',
   item: 'Items',
+  npc: 'NPCs',
 };
 
 const LAYER_META = [
   { key: 'graces', label: 'Graces', kind: 'grace', color: KIND_COLOR.grace },
   { key: 'bosses', label: 'Bosses', kind: 'boss', color: KIND_COLOR.boss },
   { key: 'items', label: 'Items', kind: 'item', color: KIND_COLOR.item },
+  { key: 'npcs', label: 'NPCs', kind: 'npc', color: KIND_COLOR.npc },
 ] as const;
 
 /**
@@ -152,6 +159,8 @@ function PinShape({
     return <BossPinGlyph filled={filled} className={className} style={style} />;
   if (kind === 'item')
     return <ItemPinGlyph filled={filled} className={className} style={style} />;
+  if (kind === 'npc')
+    return <NpcPinGlyph filled={filled} className={className} style={style} />;
   return <MapPinGlyph filled={filled} className={className} style={style} />;
 }
 
@@ -673,6 +682,10 @@ function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
           />{' '}
           {t('Items (collected / not collected)')}
         </span>
+        <span className='flex items-center gap-1'>
+          <PinShape kind='npc' filled className='size-3.5' color='#a98bf0' />{' '}
+          {t('NPCs (near this step’s grace)')}
+        </span>
         <span className='flex items-center gap-1.5'>
           <span className='size-2.5 rounded-full bg-amber-500 ring-2 ring-amber-500/40' />{' '}
           {t('You are here')}
@@ -978,6 +991,7 @@ export function MapSection({
     graces: true,
     bosses: true,
     items: true,
+    npcs: true,
   });
   // Only show pins that are still "open" (grace not found / boss not defeated /
   // item not owned) — the "what's left" view.
@@ -993,7 +1007,46 @@ export function MapSection({
   // so the overlays' mount-time `defaultOpen` is reliable.
   const isMobile = useIsMobile();
 
-  const pins = useSelectedPins();
+  const eventsItems = useScopedEvents();
+  const quests = useQuestCompass();
+  const selectedPins = useSelectedPins();
+  // Quest NPCs: we have no NPC coordinates, but every questline's current step
+  // names the grace you meet them at — so the NPC is drawn on that grace (nudged
+  // a few pixels so both markers stay clickable) and its popup carries the step.
+  const npcPins = useMemo<MapPin[]>(
+    () =>
+      Arr.flatMap(quests.shown, (p) =>
+        Arr.flatMap(p.next, (step) => {
+          const flag = step.where?.grace;
+          if (flag === undefined) return [];
+          const grace = Option.getOrUndefined(
+            Arr.findFirst(
+              eventsItems,
+              (e) => e.id === flag && e.type === 'grace',
+            ),
+          );
+          if (grace?.pixel === undefined) return [];
+          return [
+            {
+              kind: 'npc',
+              name: npcName(p.quest.id),
+              category: 'NPC',
+              description: '',
+              status: step.label,
+              area: grace.subtitle,
+              master: grace.pixel.master,
+              px: grace.pixel.px + 11,
+              py: grace.pixel.py - 9,
+            },
+          ];
+        }),
+      ),
+    [quests.shown, eventsItems],
+  );
+  const pins = useMemo(
+    () => [...selectedPins, ...npcPins],
+    [selectedPins, npcPins],
+  );
   // Inventory rows, for resolving an `item:` deep link to its name + ownership.
   const allTables = useInventoryTables();
   const playerPin = usePlayerPin();
@@ -1016,7 +1069,12 @@ export function MapSection({
   // How many pins each layer holds (layer switch ignored), shown next to every
   // layer in the controls so a hidden layer isn't an invisible empty toggle.
   const layerCount = useMemo(() => {
-    const counts: Record<LayerKey, number> = { graces: 0, bosses: 0, items: 0 };
+    const counts: Record<LayerKey, number> = {
+      graces: 0,
+      bosses: 0,
+      items: 0,
+      npcs: 0,
+    };
     for (const p of pins) {
       if (realmInScope(p.master, scope) !== p.master) continue;
       if (onlyUnfinished && p.discovered !== false) continue;
@@ -1043,7 +1101,6 @@ export function MapSection({
         : Arr.sort(pinCountByMaster.entries(), byPinCountDesc),
     [pinCountByMaster, activeMapId],
   );
-  const eventsItems = useScopedEvents();
   const tableState = useTableStateMap();
   const { setRowSelection, clearAllRowSelection: clearPins } =
     useRowSelectionControls();
@@ -1351,17 +1408,23 @@ export function MapSection({
                   graces: key === 'graces',
                   bosses: key === 'bosses',
                   items: key === 'items',
+                  npcs: key === 'npcs',
                 })
               }
               onShowAllLayers={() =>
-                setLayers({ graces: true, bosses: true, items: true })
+                setLayers({
+                  graces: true,
+                  bosses: true,
+                  items: true,
+                  npcs: true,
+                })
               }
               onlyUnfinished={onlyUnfinished}
               onOnlyUnfinishedChange={setOnlyUnfinished}
               onQuickSelect={selectEvents}
               onClearPins={clearPins}
               onFitAll={() => setFitToken((n) => n + 1)}
-              pinCount={pins.length}
+              pinCount={selectedPins.length}
               layerCount={layerCount}
               presetStats={presetStats}
               playerPin={playerPin}

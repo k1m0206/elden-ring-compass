@@ -180,7 +180,7 @@ export const ZH: Readonly<Record<string, string>> = {
 
   // ── Map ───────────────────────────────────────────────────────────────────
   'Map controls': '地图控制',
-  Legend: '图例',
+  'Map legend': '图例',
   Layers: '图层',
   'Collapse legend': '收起图例',
   'Quick select': '快速选择',
@@ -356,4 +356,40 @@ export const ZH: Readonly<Record<string, string>> = {
   unused: '未用',
   owned: '已拥有',
   'affinity variants hidden': '个属性变体已隐藏',
+
+  // ── Boss gallery ──────────────────────────────────────────────────────────
+  Demigod: '半神',
+  Shardbearer: '碎片君王',
+  Legend: '传说',
+  'Great Enemy': '强敌',
+  'Field Boss': '野外首领',
+  'Dungeon Boss': '地牢首领',
+  'Shardbearers — claim two Great Runes': '碎片君王——夺取两枚大卢恩',
+  'Any two Great Runes open Leyndell — none of these Shardbearers is individually required, and you can even skip Stormveil (and Godrick) to claim your two elsewhere.':
+    '任意两枚大卢恩即可打开王城——这些碎片君王并非个个必需，你甚至可以跳过史东薇尔（以及葛瑞克），去别处取得两枚。',
+  'Leyndell & the Mountaintops': '王城与雪山',
+  'Through the Royal Capital to the Forge of the Giants.':
+    '穿过王城，走向巨人火炉。',
+  'The Ashen Endgame': '灰烬中的终局',
+  'Crumbling Farum Azula to the foot of the Erdtree.':
+    '从崩坏的天空之城到黄金树下。',
+  'Optional Legends': '可选传说首领',
+  'Major Remembrance bosses off the critical path.': '主线之外的追忆首领。',
+  'Shadow of the Erdtree — the main path': '黄金树幽影——主线',
+  'Enter through Mohg’s arena after felling Radahn and Mohg, then raise your Scadutree Blessing as you go.':
+    '击败拉塔恩与蒙格后，从蒙格的战场进入，并一路提升你的幽影树庇佑。',
+  'Shadow of the Erdtree — optional Remembrances': '黄金树幽影——可选追忆',
+  'Powerful side bosses scattered across the Realm of Shadow.':
+    '散落在幽影之地的强力支线首领。',
+  'Offspring of Queen Marika — the central story bosses.':
+    '玛莉卡女王的子嗣——故事主线首领。',
+  'Hold a Great Rune; any two open the way into Leyndell.':
+    '持有大卢恩；任意两枚即可开启通往王城的道路。',
+  'Drop a Remembrance, traded for unique weapons or spells.':
+    '掉落追忆，可换取独特武器或法术。',
+  'These overlap — Godrick, for instance, is a Demigod, a Shardbearer and a Legend at once. The smaller Field and Dungeon bosses fill out the full table below.':
+    '这些分类会重叠——例如葛瑞克同时是半神、碎片君王与传说。更小型的野外首领与地牢首领则列在下方完整表格中。',
+  'major bosses': '个主要首领',
+  'every Demigod, Shardbearer and Legend, ordered from Limgrave to the Erdtree (and into the DLC)':
+    '全部半神、碎片君王与传说首领，按宁姆格福到黄金树的顺序排列（含 DLC）',
 };

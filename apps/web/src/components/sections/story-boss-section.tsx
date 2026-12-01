@@ -34,6 +34,7 @@ const pct = (n: number, total: number) =>
   total === 0 ? 0 : Math.round((n / total) * 100);
 
 export function StoryBossSection() {
+  const t = useT();
   const slot = useSelectedSlot();
   const connected = !!slot;
   const { setRowSelection } = useRowSelectionControls();
@@ -86,10 +87,14 @@ export function StoryBossSection() {
               <SwordIcon className='size-4' />
             </span>
             <span>
-              <span className='font-medium'>{total} major bosses</span>{' '}
+              <span className='font-medium'>
+                {total} {t('major bosses')}
+              </span>{' '}
               <span className='text-muted-foreground'>
-                · every Demigod, Shardbearer and Legend, ordered from Limgrave
-                to the Erdtree (and into the DLC)
+                ·{' '}
+                {t(
+                  'every Demigod, Shardbearer and Legend, ordered from Limgrave to the Erdtree (and into the DLC)',
+                )}
               </span>
             </span>
             <div className='ml-auto'>
@@ -103,10 +108,10 @@ export function StoryBossSection() {
       {Arr.map(groups, (group) => (
         <div key={group.title}>
           <div className='mb-0.5 text-[11px] font-bold tracking-wider text-muted-foreground uppercase'>
-            {group.title}
+            {t(group.title)}
           </div>
           <p className='mb-2.5 max-w-3xl text-xs text-muted-foreground/80'>
-            {group.subtitle}
+            {t(group.subtitle)}
           </p>
           <div className='grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3.5'>
             {Arr.map(group.bosses, (boss) => (
@@ -182,14 +187,14 @@ function CategoryGuide() {
               <BossBadgePill kind={kind} />
               <ExternalLinkIcon className='size-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100' />
             </span>
-            <span className='text-xs text-muted-foreground'>{desc}</span>
+            <span className='text-xs text-muted-foreground'>{t(desc)}</span>
           </a>
         ))}
       </div>
       <p className='mt-2.5 text-[11px] text-muted-foreground/70'>
-        These overlap — Godrick, for instance, is a Demigod, a Shardbearer and a
-        Legend at once. The smaller Field and Dungeon bosses fill out the full
-        table below.
+        {t(
+          'These overlap — Godrick, for instance, is a Demigod, a Shardbearer and a Legend at once. The smaller Field and Dungeon bosses fill out the full table below.',
+        )}
       </p>
     </div>
   );

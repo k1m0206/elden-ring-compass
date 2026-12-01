@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { type BossBadge, BADGE_LABEL } from '@/lib/boss-meta';
+import { useT } from '@/lib/i18n/locale';
 import { cn } from '@/lib/utils';
 
 /** Icon + colour treatment per badge kind. */
@@ -49,17 +50,18 @@ export function BossBadgePill({
   kind: BossBadge;
   iconOnly?: boolean | undefined;
 }) {
+  const t = useT();
   const { icon: Icon, className } = BADGE_STYLE[kind];
   return (
     <span
-      title={BADGE_LABEL[kind]}
+      title={t(BADGE_LABEL[kind])}
       className={cn(
         'inline-flex h-5 items-center gap-1 rounded-full border px-1.5 text-[10px] font-semibold whitespace-nowrap',
         className,
       )}
     >
       <Icon className='size-3' />
-      {iconOnly !== true && BADGE_LABEL[kind]}
+      {iconOnly !== true && t(BADGE_LABEL[kind])}
     </span>
   );
 }

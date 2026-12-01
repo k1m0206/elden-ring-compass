@@ -272,7 +272,7 @@ function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
           onClick={() => setOpen(true)}
         >
           <MapPinGlyph className='size-3.5 text-amber-400' filled />
-          {t('Legend')}
+          {t('Map legend')}
         </Button>
       </div>
     );
@@ -291,7 +291,7 @@ function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
         onClick={() => setOpen(false)}
       >
         <span className='text-[11px] font-semibold tracking-wide uppercase'>
-          {t('Legend')}
+          {t('Map legend')}
         </span>
         <ChevronDownIcon className='size-3.5' />
       </button>

@@ -45,6 +45,7 @@ import {
   type MapManifest,
   type TileIndex,
 } from '@/lib/map-tiles';
+import { PICKUP_GROUP_COLOR, type PickupDot } from '@/lib/vm/pickup-groups';
 import { wikiNameForBoss, wikiPageUrl } from '@/lib/wiki';
 
 /** What kind of thing a pin represents — drives its hover/popup content. */
@@ -99,6 +100,11 @@ export interface MapPin {
    * the grace its current step names (false). Drives the popup sentence.
    */
   npcExact?: boolean | undefined;
+  /**
+   * Drawn faded: an NPC that stands somewhere but is not the questline's current
+   * stop (the map shows every named NPC, the questlines come first).
+   */
+  muted?: boolean | undefined;
 }
 
 const BASE_LAYER = 'base';
@@ -289,20 +295,23 @@ const PIN_SHAPE: Record<
 
 // One divIcon per (shape, colour, state), cached and shared across markers.
 const pinIconCache = new Map<string, ReturnType<typeof divIcon>>();
-function pinIcon(kind: string, discovered?: boolean) {
+function pinIcon(kind: string, discovered?: boolean, muted?: boolean) {
   const shape = pinKindOf(kind);
   const color = categoryColor(kind, discovered);
   // Pending pins are drawn slightly transparent so the finished ones read first.
   const dim = discovered === false;
-  const cacheKey = `${shape}:${color}:${dim ? 'off' : 'on'}`;
+  // `muted` = a real place, but not the one the compass is pointing at right now.
+  const faded = muted === true;
+  const cacheKey = `${shape}:${color}:${dim ? 'off' : 'on'}:${faded ? 'fade' : 'solid'}`;
   const cached = pinIconCache.get(cacheKey);
   if (cached) return cached;
   const spec = PIN_SHAPE[shape];
   // The white ring is the "not done yet" cue: pending pins get a white edge, done
   // ones are drawn as a flat filled glyph (only a faint dark hairline for depth,
   // which on the bright fills reads as shading rather than a border).
+  const opacity = dim ? '0.8' : faded ? '0.45' : '1';
   const html =
-    `<svg width="${spec.size}" height="${spec.size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));opacity:${dim ? '0.8' : '1'}">` +
+    `<svg width="${spec.size}" height="${spec.size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));opacity:${opacity}">` +
     `<path d="${spec.outline}" fill="${color}" stroke="#15100c" stroke-opacity="${dim ? '0.5' : '0.3'}" stroke-width="${dim ? '3.4' : '2.2'}" stroke-linejoin="round"/>` +
     `<path d="${spec.outline}" fill="${color}" stroke="${dim ? '#fff' : color}" stroke-width="${dim ? '1.7' : '1.1'}" stroke-linejoin="round"/>` +
     `${spec.detail}</svg>`;
@@ -587,7 +596,7 @@ function MarkerLayer({
             }
           }}
           position={map.unproject([pin.px, pin.py], zoom)}
-          icon={pinIcon(pin.kind, pin.discovered)}
+          icon={pinIcon(pin.kind, pin.discovered, pin.muted)}
         >
           <Tooltip direction='top' offset={[0, -18]}>
             <PinTooltipBody pin={pin} />
@@ -606,14 +615,15 @@ function MarkerLayer({
  * the pins. Thousands of `L.circleMarker`s would be a Leaflet layer each and
  * repaint per frame, so the whole set is one canvas painted with `fillRect`: cheap
  * enough to redraw on every view change, and it lives in the overlay pane so a
- * drag only pans it.
+ * drag only pans it. Colours come from `PICKUP_GROUP_COLOR`, so a dot means the
+ * same thing here and in the layer panel / legend.
  */
 function PickupDotLayer({
   points,
   zoom,
 }: {
-  /** Pickup positions on the ACTIVE realm, in master pixels. */
-  points: readonly { px: number; py: number }[];
+  /** Pickup positions on the ACTIVE realm, in master pixels, tagged by bucket. */
+  points: readonly PickupDot[];
   /** Native zoom — the zoom the master pixels are expressed at. */
   zoom: number;
 }) {
@@ -641,16 +651,28 @@ function PickupDotLayer({
       if (ctx === null) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size.x, size.y);
-      // Dark 3px core + bright 1px centre: readable on both the pale parchment and
-      // the dark underground tiles without turning into one solid mass at zoom-out.
+
+      // Bucket first — one `fillStyle` per group instead of one per dot. Each dot is
+      // a dark 3px core plus a bright 1px centre so it stays readable on both the
+      // pale parchment and the dark underground tiles.
+      const byGroup = new Map<string, { x: number; y: number }[]>();
       for (const p of points) {
         const cp = map.latLngToContainerPoint(
           map.unproject([p.px, p.py], zoom),
         );
+        const bucket = byGroup.get(p.group);
+        const dot = { x: Math.round(cp.x), y: Math.round(cp.y) };
+        if (bucket) bucket.push(dot);
+        else byGroup.set(p.group, [dot]);
+      }
+      for (const [group, dots] of byGroup) {
+        const color =
+          PICKUP_GROUP_COLOR[group as keyof typeof PICKUP_GROUP_COLOR] ??
+          PICKUP_GROUP_COLOR.other;
         ctx.fillStyle = 'rgba(12, 34, 40, 0.45)';
-        ctx.fillRect(Math.round(cp.x) - 1, Math.round(cp.y) - 1, 3, 3);
-        ctx.fillStyle = 'rgba(126, 226, 245, 0.9)';
-        ctx.fillRect(Math.round(cp.x), Math.round(cp.y), 1, 1);
+        for (const d of dots) ctx.fillRect(d.x - 1, d.y - 1, 3, 3);
+        ctx.fillStyle = color;
+        for (const d of dots) ctx.fillRect(d.x, d.y, 1, 1);
       }
     };
 
@@ -723,7 +745,7 @@ function MapBody({
   /** Bumped by "Fit whole map" — zooms back out to the entire realm. */
   fitToken?: number | undefined;
   /** Every extractable pickup on the active realm — the optional dot backdrop. */
-  pickups?: readonly { px: number; py: number }[] | undefined;
+  pickups?: readonly PickupDot[] | undefined;
 }) {
   const map = useMap();
   const z = manifest.maxNativeZoom;
@@ -866,7 +888,7 @@ export default function LeafletMap({
   focusToken?: number | undefined;
   fitToken?: number | undefined;
   /** Every extractable pickup on the active realm — the optional dot backdrop. */
-  pickups?: readonly { px: number; py: number }[] | undefined;
+  pickups?: readonly PickupDot[] | undefined;
 }) {
   return (
     <MapContainer

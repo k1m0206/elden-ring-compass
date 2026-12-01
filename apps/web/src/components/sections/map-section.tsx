@@ -70,8 +70,11 @@ import {
   bossMapIdByFlag,
   bossPinByFlag,
   itemPins,
+  ITEM_SEARCH_INDEX,
+  type ItemSearchEntry,
 } from '@/lib/vm/map-pins';
-import { npcSpawnNear } from '@/lib/vm/npc-pins';
+import { ALL_NPC_SPAWNS, npcSpawnNear } from '@/lib/vm/npc-pins';
+import { PICKUP_GROUP_COLOR, type PickupGroup } from '@/lib/vm/pickup-groups';
 import { wikiNameForItem } from '@/lib/wiki';
 import { useSelectedSlot } from '@/stores/slot-selection-store';
 
@@ -141,6 +144,41 @@ const LAYER_META = [
 ] as const;
 
 /**
+ * Pickup buckets shown under the "all pickups" switch, in the order a player
+ * looks for them. The game's own taxonomy is much finer (14 goods categories +
+ * 39 weapon types); these are the buckets the dense dot layer can colour apart.
+ */
+const PICKUP_GROUP_META: readonly { key: PickupGroup; label: string }[] = [
+  { key: 'weapon', label: 'Weapons' },
+  { key: 'armor', label: 'Armor' },
+  { key: 'talisman', label: 'Talismans' },
+  { key: 'ash', label: 'Ashes of War' },
+  { key: 'consumable', label: 'Consumables' },
+  { key: 'material', label: 'Materials' },
+  { key: 'magic', label: 'Sorceries & Incantations' },
+  { key: 'spirit', label: 'Spirit Ashes' },
+  { key: 'key', label: 'Key Items' },
+  { key: 'info', label: 'Info' },
+  { key: 'other', label: 'Other' },
+];
+
+const ALL_PICKUP_GROUPS: Record<PickupGroup, boolean> = {
+  weapon: true,
+  armor: true,
+  talisman: true,
+  ash: true,
+  consumable: true,
+  material: true,
+  key: true,
+  info: true,
+  magic: true,
+  spirit: true,
+  // 1.7k nameless lot ids (rune placeholders, internal stubs) — kept off by
+  // default so they don't bury the layer's real signal.
+  other: false,
+};
+
+/**
  * One shape per pin kind, matching the markers drawn on the map itself
  * (`pinIcon` in `leaflet-map.tsx`). Graces are teardrops, bosses skulls, items
  * diamonds — so the three layers stay distinguishable without relying on colour.
@@ -182,13 +220,21 @@ const entryKey = (e: SearchEntry) =>
  * and boss — plus whatever item pins are already selected — by English name,
  * Chinese name or map area. Picking a hit switches realm if needed, pins it and
  * flies the map to that exact spot (see `jumpToPin` in `MapSection`).
+ *
+ * Item names are matched separately against the whole extracted pickup
+ * catalogue, so typing "Golden Rune" or "黄金卢恩" lists the item itself and
+ * picking it pins every one of its spots (see `jumpToItem`).
  */
 function MapSearch({
   entries,
+  items,
   onPick,
+  onPickItem,
 }: {
   entries: readonly SearchEntry[];
+  items: readonly ItemSearchEntry[];
   onPick: (entry: SearchEntry) => void;
+  onPickItem: (item: ItemSearchEntry) => void;
 }) {
   const t = useT();
   const [query, setQuery] = useState('');
@@ -213,8 +259,25 @@ function MapSearch({
     );
   }, [entries, q]);
 
+  const itemMatches = useMemo(() => {
+    if (q === '') return [];
+    return Arr.take(
+      Arr.filter(items, (it) => {
+        const name = Str.toLowerCase(it.name);
+        const zh = Str.toLowerCase(gameName(it.name));
+        return Str.includes(q)(name) || Str.includes(q)(zh);
+      }),
+      6,
+    );
+  }, [items, q]);
+
   const pick = (entry: SearchEntry) => {
     onPick(entry);
+    setOpen(false);
+  };
+
+  const pickItem = (item: ItemSearchEntry) => {
+    onPickItem(item);
     setOpen(false);
   };
 
@@ -233,8 +296,12 @@ function MapSearch({
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
-              const first = matches[0];
-              if (first !== undefined) pick(first);
+              const firstItem = itemMatches[0];
+              if (firstItem !== undefined) pickItem(firstItem);
+              else {
+                const first = matches[0];
+                if (first !== undefined) pick(first);
+              }
             } else if (e.key === 'Escape') {
               setOpen(false);
               e.currentTarget.blur();
@@ -260,35 +327,76 @@ function MapSearch({
       </div>
       {open && q !== '' && (
         <div className={cn(OVERLAY_PANEL, 'mt-1 max-h-64 overflow-y-auto p-1')}>
-          {matches.length === 0 ? (
+          {matches.length === 0 && itemMatches.length === 0 ? (
             <p className='px-2 py-1.5 text-xs text-muted-foreground'>
               {t('No matching pins')}
             </p>
           ) : (
-            Arr.map(matches, (entry) => (
-              <button
-                key={entryKey(entry)}
-                type='button'
-                className='flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent'
-                onClick={() => pick(entry)}
-              >
-                <PinShape
-                  kind={entry.pin.kind}
-                  filled
-                  className='size-3.5 shrink-0'
-                  color={
-                    KIND_COLOR[entry.pin.kind as keyof typeof KIND_COLOR] ??
-                    '#a89a87'
-                  }
-                />
-                <span className='min-w-0 flex-1 truncate'>
-                  {gameName(entry.pin.name)}
-                </span>
-                <span className='shrink-0 text-[10px] text-muted-foreground'>
-                  {t(KIND_LABEL[entry.pin.kind] ?? 'Items')}
-                </span>
-              </button>
-            ))
+            <>
+              {itemMatches.length > 0 && (
+                <>
+                  <p
+                    className='px-2 pt-1.5 pb-0.5 text-[10px] tracking-wide text-muted-foreground uppercase'
+                    title={t(
+                      'Item matches in the map search (click to pin every spot of that item)',
+                    )}
+                  >
+                    {t('Items')}
+                  </p>
+                  {Arr.map(itemMatches, (item) => (
+                    <button
+                      key={`${item.itemType}:${item.itemId.toString()}`}
+                      type='button'
+                      className='flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent'
+                      onClick={() => pickItem(item)}
+                    >
+                      <span
+                        className='size-2 shrink-0 rounded-full'
+                        style={{ background: PICKUP_GROUP_COLOR[item.group] }}
+                      />
+                      <span className='min-w-0 flex-1 truncate'>
+                        {gameName(item.name)}
+                      </span>
+                      <span className='shrink-0 text-[10px] text-muted-foreground tabular-nums'>
+                        {item.count} {t('spots')}
+                      </span>
+                    </button>
+                  ))}
+                </>
+              )}
+              {matches.length > 0 && (
+                <>
+                  <p className='px-2 pt-1.5 pb-0.5 text-[10px] tracking-wide text-muted-foreground uppercase'>
+                    {t('Pins')}
+                  </p>
+                  {Arr.map(matches, (entry) => (
+                    <button
+                      key={entryKey(entry)}
+                      type='button'
+                      className='flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent'
+                      onClick={() => pick(entry)}
+                    >
+                      <PinShape
+                        kind={entry.pin.kind}
+                        filled
+                        className='size-3.5 shrink-0'
+                        color={
+                          KIND_COLOR[
+                            entry.pin.kind as keyof typeof KIND_COLOR
+                          ] ?? '#a89a87'
+                        }
+                      />
+                      <span className='min-w-0 flex-1 truncate'>
+                        {gameName(entry.pin.name)}
+                      </span>
+                      <span className='shrink-0 text-[10px] text-muted-foreground'>
+                        {t(KIND_LABEL[entry.pin.kind] ?? 'Items')}
+                      </span>
+                    </button>
+                  ))}
+                </>
+              )}
+            </>
           )}
         </div>
       )}
@@ -334,9 +442,15 @@ function MapRightRail({
   onShowAllLayers,
   onlyUnfinished,
   onOnlyUnfinishedChange,
+  showAllNpcs,
+  onShowAllNpcsChange,
+  allNpcCount,
   showPickups,
   onShowPickupsChange,
   pickupCount,
+  pickupGroups,
+  pickupCounts,
+  onPickupGroupChange,
   onQuickSelect,
   onClearPins,
   onFitAll,
@@ -353,11 +467,21 @@ function MapRightRail({
   onShowAllLayers: () => void;
   onlyUnfinished: boolean;
   onOnlyUnfinishedChange: (on: boolean) => void;
+  /** Every named NPC in the data, not just the tracked questlines. */
+  showAllNpcs: boolean;
+  onShowAllNpcsChange: (on: boolean) => void;
+  /** How many extra NPC markers that switch adds (all realm-visible spawns). */
+  allNpcCount: number;
   /** Dense "every pickup" dot backdrop on the active realm. */
   showPickups: boolean;
   onShowPickupsChange: (on: boolean) => void;
   /** How many pickups that backdrop would draw (the active realm's total). */
   pickupCount: number;
+  /** Which pickup buckets the backdrop draws. */
+  pickupGroups: Record<PickupGroup, boolean>;
+  /** Pickups per bucket on the active realm (shown next to each bucket). */
+  pickupCounts: Partial<Record<PickupGroup, number>>;
+  onPickupGroupChange: (group: PickupGroup, on: boolean) => void;
   onQuickSelect: (type: 'grace' | 'boss', on: boolean) => void;
   onClearPins: () => void;
   onFitAll: () => void;
@@ -475,6 +599,23 @@ function MapRightRail({
                   />
                 </div>
               ))}
+              <label
+                className='flex cursor-pointer items-center gap-2 pl-6 text-xs text-muted-foreground select-none'
+                title={t(
+                  'Also show the other named NPCs in the data (merchants, trainers, one-scene characters)',
+                )}
+              >
+                <span className='flex-1'>
+                  {t('All named NPCs')}
+                  <span className='ml-1 text-[11px] tabular-nums'>
+                    {allNpcCount}
+                  </span>
+                </span>
+                <Switch
+                  checked={showAllNpcs}
+                  onCheckedChange={onShowAllNpcsChange}
+                />
+              </label>
               <label className='mt-0.5 flex cursor-pointer items-center gap-2 border-t border-border pt-2 text-xs text-muted-foreground select-none'>
                 <span className='flex-1'>{t('Only unfinished')}</span>
                 <Switch
@@ -499,6 +640,41 @@ function MapRightRail({
                   onCheckedChange={onShowPickupsChange}
                 />
               </label>
+              {showPickups && (
+                // Bucket breakdown — the game has 14 goods categories and 39 weapon
+                // types; these are the buckets the dot layer can colour apart.
+                <div className='flex flex-col gap-1 border-l border-border pl-2'>
+                  {Arr.map(PICKUP_GROUP_META, ({ key, label }) => {
+                    const count = pickupCounts[key] ?? 0;
+                    return (
+                      <label
+                        key={key}
+                        className={cn(
+                          'flex cursor-pointer items-center gap-1.5 text-[11px] select-none',
+                          count === 0
+                            ? 'text-muted-foreground/40'
+                            : 'text-muted-foreground',
+                        )}
+                      >
+                        <span
+                          className='size-2 shrink-0 rounded-full'
+                          style={{ background: PICKUP_GROUP_COLOR[key] }}
+                        />
+                        <span className='min-w-0 flex-1 truncate'>
+                          {t(label)}
+                        </span>
+                        <span className='tabular-nums'>{count}</span>
+                        <Switch
+                          className='shrink-0 scale-75'
+                          checked={pickupGroups[key]}
+                          disabled={count === 0}
+                          onCheckedChange={(on) => onPickupGroupChange(key, on)}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
           <div className='border-t border-border pt-2.5'>
@@ -861,6 +1037,39 @@ function itemPinsForRow(
   }));
 }
 
+/**
+ * Pins for every extracted pickup of ONE item, found by the map search box (no
+ * inventory row involved, so no ownership — everything reads as "on the map").
+ * Same popup fields as {@link itemPinsForRow} so the two look identical.
+ */
+function itemPinsForSearch(entry: ItemSearchEntry): MapPin[] {
+  const locations = itemPins(entry.itemType, entry.itemId);
+  return Arr.map(locations, (p) => ({
+    kind: 'item',
+    name: entry.name,
+    category:
+      p.source === 'map'
+        ? 'Treasure'
+        : p.approx
+          ? 'Drop · approx. area'
+          : 'Drop',
+    description: '',
+    discovered: undefined,
+    sourceLabel:
+      p.source === 'map'
+        ? 'Treasure'
+        : p.approx
+          ? 'Drop · approx. area'
+          : 'Drop',
+    chancePct: p.chance < 1 ? Math.round(p.chance * 100) : undefined,
+    locationCount: locations.length,
+    status: 'Not collected',
+    master: p.master,
+    px: p.px,
+    py: p.py,
+  }));
+}
+
 function useSelectedPins(): MapPin[] {
   const tableState = useTableStateMap();
   const eventsItems = useScopedEvents();
@@ -1026,6 +1235,12 @@ export function MapSection({
   // Dense backdrop of EVERY extractable pickup (default off — an 8k-dot overlay
   // answers "where can I pick things up", not "what did I pin").
   const [showPickups, setShowPickups] = useState(false);
+  // Which pickup buckets the dense layer draws (see PICKUP_GROUP_META).
+  const [pickupGroups, setPickupGroups] =
+    useState<Record<PickupGroup, boolean>>(ALL_PICKUP_GROUPS);
+  // Every named NPC in the data, not just the tracked questlines (default off —
+  // ~370 extra faded markers read as noise until you're looking for someone).
+  const [showAllNpcs, setShowAllNpcs] = useState(false);
   // Bumped to ask the map to recenter on the player ("center on me").
   const [recenterToken, setRecenterToken] = useState(0);
   // Bumped to ask the map to fly to a searched pin, and to fit the whole realm.
@@ -1078,16 +1293,61 @@ export function MapSection({
       ),
     [quests.shown, eventsItems],
   );
-  const pins = useMemo(
-    () => [...selectedPins, ...npcPins],
-    [selectedPins, npcPins],
+  // Every OTHER named NPC in the install data (152 names / 489 spawn points:
+  // merchants, trainers, one-scene characters) — faded, so the questline NPCs the
+  // compass actually tracks stay the ones that read first. Duplicate spots are
+  // dropped by the marker key de-dup (questline pins come first in `pins`).
+  const otherNpcPins = useMemo<MapPin[]>(
+    () =>
+      Arr.map(ALL_NPC_SPAWNS, (spawn) => ({
+        kind: 'npc',
+        name: spawn.name,
+        category: 'NPC',
+        description: '',
+        master: spawn.master,
+        px: spawn.px,
+        py: spawn.py,
+        muted: true,
+      })),
+    [],
   );
+  // Which item the search box last picked: its pickups get pinned as a batch, so
+  // "where does this drop?" is one keystroke away without touching the tables.
+  const [searchedItem, setSearchedItem] = useState<ItemSearchEntry | null>(
+    null,
+  );
+  const searchedItemPins = useMemo<MapPin[]>(
+    () => (searchedItem === null ? [] : itemPinsForSearch(searchedItem)),
+    [searchedItem],
+  );
+  const pins = useMemo(() => {
+    const base = showAllNpcs
+      ? [...selectedPins, ...npcPins, ...otherNpcPins]
+      : [...selectedPins, ...npcPins];
+    return searchedItemPins.length === 0
+      ? base
+      : [...base, ...searchedItemPins];
+  }, [selectedPins, npcPins, otherNpcPins, showAllNpcs, searchedItemPins]);
   // Every extracted pickup on the active realm — the optional dot backdrop. The
   // projection runs once at module load (`ALL_ITEM_PINS`); here it is only split
   // by realm, so switching maps never drags 13k unrelated dots along.
   const pickupsOnRealm = useMemo(
     () => Arr.filter(ALL_ITEM_PINS, (p) => p.master === activeMapId),
     [activeMapId],
+  );
+  // Per-bucket counts on the active realm, for the layer panel's breakdown.
+  const pickupCounts = useMemo(() => {
+    const counts = {} as Record<PickupGroup, number>;
+    for (const p of pickupsOnRealm)
+      counts[p.group] = (counts[p.group] ?? 0) + 1;
+    return counts;
+  }, [pickupsOnRealm]);
+  const visiblePickups = useMemo(
+    () =>
+      showPickups
+        ? Arr.filter(pickupsOnRealm, (p) => pickupGroups[p.group])
+        : undefined,
+    [showPickups, pickupsOnRealm, pickupGroups],
   );
   // Inventory rows, for resolving an `item:` deep link to its name + ownership.
   const allTables = useInventoryTables();
@@ -1245,6 +1505,28 @@ export function MapSection({
   };
 
   /**
+   * Pick a searched ITEM: pin all of its pickups, show the item layer, switch
+   * realm if the nearest spot lives on the other map and fly to that spot (same
+   * realm preferred so a base-game item doesn't jump to the DLC).
+   */
+  const jumpToItem = (entry: ItemSearchEntry) => {
+    const pinsForItem = itemPinsForSearch(entry);
+    setSearchedItem(entry);
+    setLayers((l) => ({ ...l, items: true }));
+    let target: MapPin | undefined = pinsForItem[0];
+    for (const p of pinsForItem) {
+      if (p.master === activeMapId) {
+        target = p;
+        break;
+      }
+    }
+    if (target === undefined) return;
+    if (target.master !== activeMapId) setActiveMapId(target.master);
+    setFocusPin(target);
+    setFocusToken((n) => n + 1);
+  };
+
+  /**
    * Resolve a `?focus=` deep link (written by the tables' / quest steps' "view on
    * the map" buttons) to a pin plus the row that has to be pinned with it.
    * Returns `null` while the data is still loading — the effect below retries on
@@ -1351,7 +1633,7 @@ export function MapSection({
               focusPin={focusPin}
               focusToken={focusToken}
               fitToken={fitToken}
-              pickups={showPickups ? pickupsOnRealm : undefined}
+              pickups={visiblePickups}
             />
           </Suspense>
         ) : (
@@ -1370,7 +1652,12 @@ export function MapSection({
                 and when the active map has NONE of them a "switch" chip offers
                 the one-click jump. */}
             <div className='absolute top-3 left-14 z-[1000] flex max-w-[calc(100%-7.5rem)] flex-col items-start gap-2'>
-              <MapSearch entries={searchEntries} onPick={jumpToPin} />
+              <MapSearch
+                entries={searchEntries}
+                items={ITEM_SEARCH_INDEX}
+                onPick={jumpToPin}
+                onPickItem={jumpToItem}
+              />
               <ToggleGroup
                 spacing={0}
                 className={cn(
@@ -1464,13 +1751,26 @@ export function MapSection({
               }
               onlyUnfinished={onlyUnfinished}
               onOnlyUnfinishedChange={setOnlyUnfinished}
+              showAllNpcs={showAllNpcs}
+              onShowAllNpcsChange={setShowAllNpcs}
+              allNpcCount={otherNpcPins.length}
               showPickups={showPickups}
               onShowPickupsChange={setShowPickups}
               pickupCount={pickupsOnRealm.length}
+              pickupGroups={pickupGroups}
+              pickupCounts={pickupCounts}
+              onPickupGroupChange={(group, on) =>
+                setPickupGroups((g) => ({ ...g, [group]: on }))
+              }
               onQuickSelect={selectEvents}
-              onClearPins={clearPins}
+              onClearPins={() => {
+                clearPins();
+                // A searched item's batch is not a table selection, so it has to
+                // be dropped here or the count would never reach zero.
+                setSearchedItem(null);
+              }}
               onFitAll={() => setFitToken((n) => n + 1)}
-              pinCount={selectedPins.length}
+              pinCount={selectedPins.length + searchedItemPins.length}
               layerCount={layerCount}
               presetStats={presetStats}
               playerPin={playerPin}

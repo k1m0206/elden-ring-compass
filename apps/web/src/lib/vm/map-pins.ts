@@ -15,7 +15,16 @@ import {
 } from '@elden-ring-compass/data';
 import { Array as Arr } from 'effect';
 
+import {
+  accessoryNameById,
+  armorNameById,
+  aowNameById,
+  goodsCategoryById,
+  itemNameById,
+  weaponNameById,
+} from '../game-data';
 import { type MasterPixel, overworldMarkerToMasterPixel } from '../map-affine';
+import type { PickupGroup } from './pickup-groups';
 
 /** A placed item-pickup location with its source/odds (for the popup). */
 export interface ItemPin extends MasterPixel {
@@ -101,7 +110,51 @@ const itemKey = (itemType: string, itemId: number) => `${itemType}:${itemId}`;
 export interface PlacedItemPin extends ItemPin {
   itemType: string;
   itemId: number;
+  /** English item name (absent for the handful of ids no table knows). */
+  name?: string | undefined;
+  /** Coarse bucket the "all pickups" layer filters and colours by. */
+  group: PickupGroup;
 }
+
+/**
+ * Pickup buckets for the map's dense layer — see `pickup-groups.ts` for the
+ * taxonomy and the shared colour palette.
+ */
+
+/** The game's `GoodsParam.category` → pickup bucket. */
+const GOODS_GROUP: Readonly<Record<string, PickupGroup>> = {
+  Consumable: 'consumable',
+  'Crystal Tear': 'consumable',
+  'Wondrous Physick': 'consumable',
+  'Crafting Material': 'material',
+  'Crafting Tool': 'material',
+  'Upgrade Material': 'material',
+  'Key Item': 'key',
+  'Great Rune': 'key',
+  Remembrance: 'key',
+  'Info Item': 'info',
+  Sorcery: 'magic',
+  Incantation: 'magic',
+  'Spirit Ash': 'spirit',
+  Gesture: 'other',
+};
+
+const itemName = (itemType: string, itemId: number): string | undefined => {
+  if (itemType === 'weapon') return weaponNameById.get(itemId);
+  if (itemType === 'armor') return armorNameById.get(itemId);
+  if (itemType === 'talisman') return accessoryNameById.get(itemId);
+  if (itemType === 'ash-of-war') return aowNameById.get(itemId);
+  return itemNameById.get(itemId);
+};
+
+const itemGroup = (itemType: string, itemId: number): PickupGroup => {
+  if (itemType === 'weapon') return 'weapon';
+  if (itemType === 'armor') return 'armor';
+  if (itemType === 'talisman') return 'talisman';
+  if (itemType === 'ash-of-war') return 'ash';
+  const category = goodsCategoryById.get(itemId);
+  return category === undefined ? 'other' : (GOODS_GROUP[category] ?? 'other');
+};
 
 const { itemPinsByKey, allItemPins } = (() => {
   const map = new Map<string, ItemPin[]>();
@@ -113,6 +166,8 @@ const { itemPinsByKey, allItemPins } = (() => {
       ...px,
       itemType: p.itemType,
       itemId: p.itemId,
+      name: itemName(p.itemType, p.itemId),
+      group: itemGroup(p.itemType, p.itemId),
       source: p.source,
       chance: p.chance,
       quantity: p.quantity,
@@ -140,3 +195,39 @@ export const itemPins = (itemType: string, itemId: number): ItemPin[] =>
  * map's "Nearby items" panel to find pickups around the player.
  */
 export const ALL_ITEM_PINS: readonly PlacedItemPin[] = allItemPins;
+
+/**
+ * One searchable item: who it is and how many of its pickups can be drawn. The
+ * map's search box matches these by English/Chinese name and pins every hit of
+ * the chosen item, so a player can type an item name and see all its spots.
+ */
+export interface ItemSearchEntry {
+  itemType: string;
+  itemId: number;
+  name: string;
+  group: PickupGroup;
+  count: number;
+}
+
+/** Searchable item catalogue (one row per item that has at least one placed pickup). */
+export const ITEM_SEARCH_INDEX: readonly ItemSearchEntry[] = (() => {
+  const byKey = new Map<string, ItemSearchEntry>();
+  for (const p of allItemPins) {
+    // Unnamed lot ids (rune placeholders and internal stubs) stay out of search.
+    if (p.name === undefined) continue;
+    const k = itemKey(p.itemType, p.itemId);
+    const cur = byKey.get(k);
+    if (cur !== undefined) {
+      cur.count += 1;
+      continue;
+    }
+    byKey.set(k, {
+      itemType: p.itemType,
+      itemId: p.itemId,
+      name: p.name,
+      group: p.group,
+      count: 1,
+    });
+  }
+  return [...byKey.values()];
+})();

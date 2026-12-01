@@ -203,9 +203,20 @@ export const ZH: Readonly<Record<string, string>> = {
   'Placed at the grace this step points at': '标在该步骤指向的赐福附近',
   'Their extracted spawn point near this step': '该步骤附近，他实际出现的位置',
   'NPCs (real spawn points)': 'NPC（实际出现位置）',
+  'All named NPCs': '所有具名 NPC',
+  'Also show the other named NPCs in the data (merchants, trainers, one-scene characters)':
+    '同时显示数据里其他具名 NPC（商人、教官、只出场一次的角色）',
   'All pickups': '全部拾取点',
   'Dense dot layer: every item pickup on this map, not just the pins':
     '密集点层：显示本图所有物品拾取点，而不只是钉选的',
+  spots: '处',
+  Pins: '标记',
+  'Item matches in the map search (click to pin every spot of that item)':
+    '地图搜索里的物品匹配（点一下钉出该道具的所有位置）',
+  Consumables: '消耗品',
+  Materials: '素材',
+  Info: '情报',
+  Other: '其他',
   NPC: 'NPC',
   NPCs: 'NPC',
   'View on the map': '在地图上查看',

@@ -71,6 +71,24 @@ export function npcSpawns(questNpc: string): readonly NpcSpawn[] {
   return Arr.flatMap(names, (name) => spawnsByName.get(name) ?? []);
 }
 
+/** A named NPC standing at one of its extracted spawn points. */
+export interface NpcSpawnPoint extends NpcSpawn {
+  name: string;
+}
+
+/**
+ * EVERY named NPC spawn in the install data, flat — 152 NPCs across 489 points.
+ * The map's NPC layer draws these, so it covers merchants, trainers and
+ * one-scene characters, not just the questlines the compass tracks.
+ */
+export const ALL_NPC_SPAWNS: readonly NpcSpawnPoint[] = (() => {
+  const out: NpcSpawnPoint[] = [];
+  for (const [name, spawns] of spawnsByName) {
+    for (const spawn of spawns) out.push({ ...spawn, name });
+  }
+  return out;
+})();
+
 /**
  * The spawn point to draw a questline NPC on: nearest `anchor` (the grace its
  * current step points at), preferring the same master so an NPC is never drawn on

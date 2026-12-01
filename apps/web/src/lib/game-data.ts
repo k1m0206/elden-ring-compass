@@ -58,3 +58,8 @@ export const spEffectLabelById: ReadonlyMap<
 export const goodsByName: ReadonlyMap<string, (typeof GOODS)[number]> = new Map(
   Arr.map(GOODS, (g) => [g.name, g]),
 );
+
+/** Goods id → the game's own item category (`Consumable`, `Spirit Ash`, …). */
+export const goodsCategoryById: ReadonlyMap<number, string> = new Map(
+  Arr.map(GOODS, (g) => [g.id, g.category] as const),
+);

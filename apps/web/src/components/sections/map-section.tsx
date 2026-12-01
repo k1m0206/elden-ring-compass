@@ -39,6 +39,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BossPinGlyph,
   DungeonPinGlyph,
+  LandmarkPinGlyph,
   ItemPinGlyph,
   MapPinGlyph,
   NpcPinGlyph,
@@ -66,6 +67,7 @@ import { npcName } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
 import { DUNGEONS } from '@/lib/vm/dungeons';
 import { eventsDbView } from '@/lib/vm/events';
+import { LANDMARKS_PROJECTED } from '@/lib/vm/landmarks';
 import {
   ALL_ITEM_PINS,
   type BossPin,
@@ -113,13 +115,20 @@ const HIDDEN_MAP_IDS = new Set(['M11']);
 const SHORT_MAP_NAME: Record<string, string> = REALM_LABEL;
 
 /** The toggleable content layers a pin can belong to. */
-type LayerKey = 'graces' | 'bosses' | 'items' | 'npcs' | 'dungeons';
+type LayerKey =
+  | 'graces'
+  | 'bosses'
+  | 'items'
+  | 'npcs'
+  | 'dungeons'
+  | 'landmarks';
 function pinLayer(category: string): LayerKey {
   const c = Str.toLowerCase(category);
   if (Str.includes('grace')(c)) return 'graces';
   if (Str.includes('boss')(c)) return 'bosses';
   if (Str.includes('npc')(c)) return 'npcs';
   if (Str.includes('dungeon')(c)) return 'dungeons';
+  if (Str.includes('landmark')(c)) return 'landmarks';
   return 'items';
 }
 
@@ -130,6 +139,7 @@ const KIND_COLOR = {
   item: '#1c6f7d',
   npc: '#54418a',
   dungeon: '#2f5d46',
+  landmark: '#6a5630',
 } as const;
 
 /** Search-result type tag (singular layer name per pin kind). */
@@ -151,6 +161,12 @@ const LAYER_META = [
     label: 'Dungeon entrances',
     kind: 'dungeon',
     color: KIND_COLOR.dungeon,
+  },
+  {
+    key: 'landmarks',
+    label: 'Landmarks',
+    kind: 'landmark',
+    color: KIND_COLOR.landmark,
   },
 ] as const;
 
@@ -215,6 +231,10 @@ function PinShape({
   if (kind === 'dungeon')
     return (
       <DungeonPinGlyph filled={filled} className={className} style={style} />
+    );
+  if (kind === 'landmark')
+    return (
+      <LandmarkPinGlyph filled={filled} className={className} style={style} />
     );
   return <MapPinGlyph filled={filled} className={className} style={style} />;
 }
@@ -921,6 +941,21 @@ function MapLegendOverlay({ defaultOpen }: { defaultOpen: boolean }) {
           <PinShape kind='npc' filled className='size-3.5' color='#a98bf0' />{' '}
           {t('NPCs (real spawn points)')}
         </span>
+        <span className='flex items-center gap-1'>
+          <PinShape
+            kind='dungeon'
+            filled
+            className='size-3.5'
+            color='#4e9c76'
+          />{' '}
+          {t('Dungeon entrances')}
+        </span>
+        <span className='flex items-center gap-1'>
+          <span className='rounded-sm border border-[#c9b184]/70 bg-[#14100b]/80 px-1 text-[9px] leading-4 text-[#e7d7b0]'>
+            地标
+          </span>{' '}
+          {t('Landmarks')}
+        </span>
         <span className='flex items-center gap-1.5'>
           <span className='size-2.5 rounded-full bg-amber-500 ring-2 ring-amber-500/40' />{' '}
           {t('You are here')}
@@ -1261,6 +1296,7 @@ export function MapSection({
     items: true,
     npcs: true,
     dungeons: true,
+    landmarks: true,
   });
   // Only show pins that are still "open" (grace not found / boss not defeated /
   // item not owned) — the "what's left" view.
@@ -1377,10 +1413,37 @@ export function MapSection({
     () => (searchedItem === null ? [] : itemPinsForSearch(searchedItem)),
     [searchedItem],
   );
+  // The game's own named map-points (`地図ポイント …`), translated — the only
+  // place labels the extracted data carries.
+  const landmarkPins = useMemo<MapPin[]>(
+    () =>
+      Arr.flatMap(LANDMARKS_PROJECTED, (l) =>
+        l.master === null
+          ? []
+          : [
+              {
+                kind: 'landmark' as const,
+                name: l.nameZh,
+                category: 'Landmark',
+                description: l.name,
+                master: l.master.master,
+                px: l.master.px,
+                py: l.master.py,
+              },
+            ],
+      ),
+    [],
+  );
   const pins = useMemo(() => {
     const base = showAllNpcs
-      ? [...selectedPins, ...npcPins, ...otherNpcPins, ...dungeonPins]
-      : [...selectedPins, ...npcPins, ...dungeonPins];
+      ? [
+          ...selectedPins,
+          ...npcPins,
+          ...otherNpcPins,
+          ...dungeonPins,
+          ...landmarkPins,
+        ]
+      : [...selectedPins, ...npcPins, ...dungeonPins, ...landmarkPins];
     return searchedItemPins.length === 0
       ? base
       : [...base, ...searchedItemPins];
@@ -1389,6 +1452,7 @@ export function MapSection({
     npcPins,
     otherNpcPins,
     dungeonPins,
+    landmarkPins,
     showAllNpcs,
     searchedItemPins,
   ]);
@@ -1441,6 +1505,7 @@ export function MapSection({
       items: 0,
       npcs: 0,
       dungeons: 0,
+      landmarks: 0,
     };
     for (const p of pins) {
       if (realmInScope(p.master, scope) !== p.master) continue;
@@ -1820,6 +1885,7 @@ export function MapSection({
                   items: key === 'items',
                   npcs: key === 'npcs',
                   dungeons: key === 'dungeons',
+                  landmarks: key === 'landmarks',
                 })
               }
               onShowAllLayers={() =>
@@ -1829,6 +1895,7 @@ export function MapSection({
                   items: true,
                   npcs: true,
                   dungeons: true,
+                  landmarks: true,
                 })
               }
               onlyUnfinished={onlyUnfinished}

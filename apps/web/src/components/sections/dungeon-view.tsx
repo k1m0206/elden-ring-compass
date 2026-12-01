@@ -12,6 +12,7 @@ import {
   dungeonById,
   dungeonPoints,
 } from '@/lib/vm/dungeons';
+import { subAreasOf } from '@/lib/vm/landmarks';
 import { PICKUP_GROUP_COLOR } from '@/lib/vm/pickup-groups';
 
 import { Card, CardContent } from '../ui/card';
@@ -110,6 +111,10 @@ export function DungeonView({ mapId }: { mapId: string }) {
   const t = useT();
   const dungeon = dungeonById(mapId);
   const points = useMemo(() => dungeonPoints(mapId), [mapId]);
+  const subAreas = useMemo(
+    () => subAreasOf(dungeon?.name).slice(0, 8),
+    [dungeon],
+  );
   const [hiddenLayers, setHiddenLayers] = useState<ReadonlySet<Layer>>(
     () => new Set<Layer>(),
   );
@@ -271,6 +276,25 @@ export function DungeonView({ mapId }: { mapId: string }) {
         </button>
       </div>
 
+      {/* The game's own sub-area names for this block (`Rampart Tower`,
+          `Secluded Cell` …), straight from REGIONS — the closest thing to a
+          room list the extracted data carries. */}
+      {subAreas.length > 0 && (
+        <div className='flex flex-wrap items-center gap-1.5'>
+          <span className='text-[11px] text-muted-foreground'>
+            {t('Named areas')}
+          </span>
+          {Arr.map(subAreas, (s) => (
+            <span
+              key={s}
+              className='rounded border border-border/50 bg-card/60 px-1.5 py-0.5 text-[11px] text-muted-foreground'
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+      )}
+
       <div className='relative overflow-hidden rounded-xl border border-border/70 bg-[#0e0c09]'>
         <svg
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
@@ -290,28 +314,63 @@ export function DungeonView({ mapId }: { mapId: string }) {
             fill='#0e0c09'
           />
           <defs>
+            {/*
+              The floor is a density field, not a picture: structure props are
+              scattered evenly enough that a plain blur reads as fog, so the
+              blur is followed by a discrete alpha ramp. That snaps the gradient
+              into flat plates with hard edges — rooms and corridors instead of
+              soft clouds — and a second, tighter pass paints the rim.
+            */}
             <filter
-              id='dungeon-blob'
-              x='-25%'
-              y='-25%'
-              width='150%'
-              height='150%'
+              id='dungeon-floor'
+              x='-20%'
+              y='-20%'
+              width='140%'
+              height='140%'
             >
-              <feGaussianBlur stdDeviation={unit * 0.012} />
+              <feGaussianBlur stdDeviation={unit * 0.03} />
+              <feComponentTransfer>
+                <feFuncA type='discrete' tableValues='0 0 0.4 0.62' />
+              </feComponentTransfer>
+            </filter>
+            <filter
+              id='dungeon-rim'
+              x='-20%'
+              y='-20%'
+              width='140%'
+              height='140%'
+            >
+              <feGaussianBlur stdDeviation={unit * 0.009} />
+              <feComponentTransfer>
+                <feFuncA type='discrete' tableValues='0 0 0.15 0.55' />
+              </feComponentTransfer>
             </filter>
           </defs>
           {isOn('structure') && (
-            <g filter='url(#dungeon-blob)' opacity={0.62}>
-              {Arr.map(structurePoints, (p, i) => (
-                <circle
-                  key={i}
-                  cx={p.x}
-                  cy={p.z}
-                  r={unit * 0.02}
-                  fill='#8b7f68'
-                />
-              ))}
-            </g>
+            <>
+              <g filter='url(#dungeon-floor)'>
+                {Arr.map(structurePoints, (p) => (
+                  <circle
+                    key={`f:${p.x}:${p.z}`}
+                    cx={p.x}
+                    cy={p.z}
+                    r={unit * 0.024}
+                    fill='#8a7a5e'
+                  />
+                ))}
+              </g>
+              <g filter='url(#dungeon-rim)'>
+                {Arr.map(structurePoints, (p) => (
+                  <circle
+                    key={`r:${p.x}:${p.z}`}
+                    cx={p.x}
+                    cy={p.z}
+                    r={unit * 0.03}
+                    fill='#c9b184'
+                  />
+                ))}
+              </g>
+            </>
           )}
           {Arr.map(dots, (p) => {
             const color =

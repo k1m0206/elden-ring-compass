@@ -48,6 +48,9 @@ export const ZH: Readonly<Record<string, string>> = {
 
   // ── Dungeon index & view ───────────────────────────────────────────────────
   'All dungeons': '全部地下城',
+  Landmarks: '地标',
+  'Named areas': '区域地标',
+  Landmark: '地标',
   'Dungeon entrances': '地下城入口',
   'Dungeon entrance': '地下城入口',
   'Open dungeon map': '打开地下城地图',

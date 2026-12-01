@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Array as Arr, Match, Record as Rec } from 'effect';
+import { Array as Arr, Match, Record as Rec, String as Str } from 'effect';
 
 /**
  * Client-only react-leaflet map over the extractor-generated tile pyramid.
@@ -56,6 +56,7 @@ type PinKind =
   | 'item'
   | 'npc'
   | 'dungeon'
+  | 'landmark'
   | 'player'
   | 'bloodstain';
 
@@ -225,16 +226,25 @@ const PIN_COLOR = {
   itemOff: '#2a4a52',
   npc: '#453073',
   dungeon: '#2f5d46',
+  landmark: '#6a5630',
   default: '#4a423a',
   ringGrace: '#f0cd72',
   ringBoss: '#e6b45c',
   ringItem: '#79d9ea',
   ringNpc: '#bda6f2',
   ringDungeon: '#9fd6b4',
+  ringLandmark: '#e3c98d',
   ringDefault: '#bfae97',
 } as const;
 
-type PinKindShown = 'grace' | 'boss' | 'item' | 'npc' | 'dungeon' | 'other';
+type PinKindShown =
+  | 'grace'
+  | 'boss'
+  | 'item'
+  | 'npc'
+  | 'dungeon'
+  | 'landmark'
+  | 'other';
 
 function pinKindOf(kind: string): PinKindShown {
   if (
@@ -242,7 +252,8 @@ function pinKindOf(kind: string): PinKindShown {
     kind === 'boss' ||
     kind === 'item' ||
     kind === 'npc' ||
-    kind === 'dungeon'
+    kind === 'dungeon' ||
+    kind === 'landmark'
   )
     return kind;
   return 'other';
@@ -258,6 +269,7 @@ function categoryColor(kind: string, discovered?: boolean): string {
     return discovered === false ? PIN_COLOR.itemOff : PIN_COLOR.itemOn;
   if (shape === 'npc') return PIN_COLOR.npc;
   if (shape === 'dungeon') return PIN_COLOR.dungeon;
+  if (shape === 'landmark') return PIN_COLOR.landmark;
   return PIN_COLOR.default;
 }
 
@@ -324,6 +336,16 @@ const PIN_SHAPE: Record<
     glyph:
       '<path d="M8.2 17.4v-6a3.8 3.8 0 0 1 7.6 0v6h-2.3v-6a1.5 1.5 0 0 0-3 0v6Z" fill="#fff"/>',
   },
+  // A signpost glyph on an antique-gold badge — a named place.
+  landmark: {
+    size: 22,
+    anchor: [11, 11],
+    radius: 8.2,
+    ring: PIN_COLOR.ringLandmark,
+    glyph:
+      '<path d="M8.6 6.8h8v4.2h-5.4l-2.6 2.4v-2.4H8.6Z" fill="#fff"/>' +
+      '<rect x="7.2" y="6.8" width="1.5" height="10.4" rx=".7" fill="#fff"/>',
+  },
   // Anything we don't classify yet — a neutral badge with a dot.
   other: {
     size: 24,
@@ -364,6 +386,26 @@ function pinIcon(kind: string, discovered?: boolean, muted?: boolean) {
   });
   pinIconCache.set(cacheKey, ic);
   return ic;
+}
+
+/**
+ * Landmark label — the only pin drawn as words rather than a badge. These are the
+ * game's own named map-points (`地図ポイント オープン高山 風車小屋3-1`), so a text
+ * label carries far more than another disc would, and 45 of them still read at
+ * full-map zoom.
+ */
+function landmarkIcon(label: string) {
+  let safe = Str.replaceAll('&', '&amp;')(label);
+  safe = Str.replaceAll('<', '&lt;')(safe);
+  safe = Str.replaceAll('>', '&gt;')(safe);
+  safe = Str.replaceAll('"', '&quot;')(safe);
+  return divIcon({
+    className: '',
+    html: `<div style="transform:translate(-50%,-50%);white-space:nowrap;padding:1px 5px;border-radius:3px;background:rgba(20,16,11,.78);border:1px solid rgba(201,177,132,.75);color:#e7d7b0;font-size:10px;line-height:1.35;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.9)">${safe}</div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+    popupAnchor: [0, -6],
+  });
 }
 
 /** Distinct "you are here" marker — a pulsing amber dot, centered on its point. */
@@ -653,7 +695,11 @@ function MarkerLayer({
             }
           }}
           position={map.unproject([pin.px, pin.py], zoom)}
-          icon={pinIcon(pin.kind, pin.discovered, pin.muted)}
+          icon={
+            pin.kind === 'landmark'
+              ? landmarkIcon(pin.name)
+              : pinIcon(pin.kind, pin.discovered, pin.muted)
+          }
         >
           <Tooltip direction='top' offset={[0, -18]}>
             <PinTooltipBody pin={pin} />

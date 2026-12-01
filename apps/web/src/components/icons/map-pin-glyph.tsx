@@ -164,3 +164,28 @@ export function NpcPinGlyph({
     />
   );
 }
+
+/** Landmark badge — a signpost, for a named place from the map-point table. */
+export function LandmarkPinGlyph({
+  filled = false,
+  className,
+  style,
+}: {
+  filled?: boolean | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+}) {
+  return (
+    <BadgeGlyph
+      filled={filled}
+      className={className}
+      style={style}
+      glyph={
+        <>
+          <path d='M8.8 6.6h7.9v4h-5.2l-2.7 2.5V10.6H8.8Z' />
+          <rect x='6.9' y='6.6' width='1.6' height='10.6' rx='0.8' />
+        </>
+      }
+    />
+  );
+}

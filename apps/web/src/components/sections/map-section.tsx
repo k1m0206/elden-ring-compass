@@ -1035,8 +1035,8 @@ export function MapSection({
               status: step.label,
               area: grace.subtitle,
               master: grace.pixel.master,
-              px: grace.pixel.px + 11,
-              py: grace.pixel.py - 9,
+              px: grace.pixel.px + 15,
+              py: grace.pixel.py - 13,
             },
           ];
         }),

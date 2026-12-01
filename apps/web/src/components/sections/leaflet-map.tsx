@@ -293,13 +293,13 @@ function pinIcon(kind: string, discovered?: boolean) {
   const cached = pinIconCache.get(cacheKey);
   if (cached) return cached;
   const spec = PIN_SHAPE[shape];
-  // Two passes over the same outline: a dark hairline keeps the white ring
-  // readable on bright fills (a discovered grace is nearly white on gold), and
-  // the white ring keeps the dark "not yet" fills off the parchment map.
+  // The white ring is the "not done yet" cue: pending pins get a white edge, done
+  // ones are drawn as a flat filled glyph (only a faint dark hairline for depth,
+  // which on the bright fills reads as shading rather than a border).
   const html =
     `<svg width="${spec.size}" height="${spec.size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));opacity:${dim ? '0.8' : '1'}">` +
-    `<path d="${spec.outline}" fill="${color}" stroke="#15100c" stroke-opacity="0.5" stroke-width="3.4" stroke-linejoin="round"/>` +
-    `<path d="${spec.outline}" fill="${color}" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>` +
+    `<path d="${spec.outline}" fill="${color}" stroke="#15100c" stroke-opacity="${dim ? '0.5' : '0.3'}" stroke-width="${dim ? '3.4' : '2.2'}" stroke-linejoin="round"/>` +
+    `<path d="${spec.outline}" fill="${color}" stroke="${dim ? '#fff' : color}" stroke-width="${dim ? '1.7' : '1.1'}" stroke-linejoin="round"/>` +
     `${spec.detail}</svg>`;
   const ic = divIcon({
     className: '',

@@ -114,6 +114,11 @@ export interface PlacedItemPin extends ItemPin {
   name?: string | undefined;
   /** Coarse bucket the "all pickups" layer filters and colours by. */
   group: PickupGroup;
+  /** Source map block (`m10_00_00_00` …) — dungeons draw their own frame. */
+  mapId: string;
+  /** MSB-local horizontal position, for map-local (dungeon) views. */
+  x: number;
+  z: number;
 }
 
 /**
@@ -172,6 +177,9 @@ const { itemPinsByKey, allItemPins } = (() => {
       chance: p.chance,
       quantity: p.quantity,
       approx: p.source === 'event' && p.entityId === 0,
+      mapId: p.mapId,
+      x: p.x,
+      z: p.z,
     };
     all.push(pin);
     const k = itemKey(p.itemType, p.itemId);

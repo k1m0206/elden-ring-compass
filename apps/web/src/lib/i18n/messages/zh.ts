@@ -26,6 +26,9 @@ export const ZH: Readonly<Record<string, string>> = {
   Acknowledgments: '致谢',
   'Open source on GitHub': '在 GitHub 上开源',
   'Interactive Map': '互动地图',
+  Dungeons: '地下城',
+  'Every catacomb, cave, tunnel and legacy zone — each drawn in its own frame.':
+    '每一座地下墓地、洞窟、矿道与主线区域——各自在自己坐标系里绘出。',
   'Weapon Calculator': '武器计算器',
   'Quest Compass': '任务罗盘',
   'Explore the Lands Between — graces, bosses, and everywhere you’ve been.':
@@ -42,6 +45,23 @@ export const ZH: Readonly<Record<string, string>> = {
   'Your run at a glance.': '一眼看尽你的旅程。',
   'The open-source projects Compass is built on top of.':
     'Compass 所依托的开源项目。',
+
+  // ── Dungeon index & view ───────────────────────────────────────────────────
+  'All dungeons': '全部地下城',
+  'Dungeon entrances': '地下城入口',
+  'Dungeon entrance': '地下城入口',
+  'Open dungeon map': '打开地下城地图',
+  Menu: '菜单',
+  'Search dungeons…': '搜索地下城…',
+  'No dungeon matches that search': '没有符合该搜索的地下城',
+  'No such dungeon': '没有这张地下城',
+  'Reset view': '重置视图',
+  Structure: '结构',
+  Pickups: '拾取物',
+  Site: '遗迹',
+  '{n} points': '{n} 个点位',
+  'Drawn from the game’s own entity positions in this block — drag to pan, scroll to zoom.':
+    '按解包出的实体坐标绘制——拖动平移，滚轮缩放。',
 
   // ── Sidebar / top bar state ────────────────────────────────────────────────
   'Toggle theme': '切换主题',

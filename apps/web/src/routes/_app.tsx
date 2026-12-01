@@ -5,6 +5,7 @@ import { Footer } from '@/components/footer';
 import { SharedViewBanner } from '@/components/misc/shared-view-banner';
 import { AppSidebar } from '@/components/shell/app-sidebar';
 import { AppTopBar } from '@/components/shell/app-top-bar';
+import { MobileTabBar } from '@/components/shell/mobile-tab-bar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 
@@ -56,6 +57,8 @@ function AppLayout() {
               'flex flex-1 flex-col',
               fill && 'min-h-0',
               !fullBleed && 'gap-5 p-4 md:p-7',
+              // Clear the mobile bottom tab bar (fixed, ~52px + safe area).
+              'max-md:pb-16',
             )}
           >
             <Outlet />
@@ -63,6 +66,7 @@ function AppLayout() {
           {!fill && <Footer />}
         </div>
       </SidebarInset>
+      <MobileTabBar />
     </SidebarProvider>
   );
 }

@@ -42,18 +42,20 @@ export function AppTopBar() {
   const connected = !!useSelectedSlot();
 
   return (
-    <div className='sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background px-4 py-3 md:px-7 md:py-4'>
+    <div className='sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background px-4 py-2 md:px-7 md:py-2.5'>
       {/* Collapses the icon rail on desktop; opens the off-canvas sidebar Sheet
           on mobile (the sidebar is the single source of nav + connection now). */}
       <SidebarTrigger className='-ml-1 shrink-0' />
       <Separator orientation='vertical' className='!h-6 shrink-0' />
 
       <div className='min-w-0 flex-1'>
-        <h2 className='truncate text-lg font-semibold tracking-tight md:text-[22px]'>
-          {t(meta.title)}
-        </h2>
-        <div className='truncate text-[13px] text-muted-foreground'>
-          {t(meta.sub)}
+        <div className='flex min-w-0 items-baseline gap-2.5'>
+          <h2 className='shrink-0 text-base font-semibold tracking-tight md:text-[17px]'>
+            {t(meta.title)}
+          </h2>
+          <span className='hidden truncate text-[12px] text-muted-foreground lg:block'>
+            {t(meta.sub)}
+          </span>
         </div>
       </div>
 

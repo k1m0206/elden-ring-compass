@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { Array as Arr, Match, Record as Rec } from 'effect';
 
 /**
@@ -49,7 +50,14 @@ import { PICKUP_GROUP_COLOR, type PickupDot } from '@/lib/vm/pickup-groups';
 import { wikiNameForBoss, wikiPageUrl } from '@/lib/wiki';
 
 /** What kind of thing a pin represents — drives its hover/popup content. */
-type PinKind = 'grace' | 'boss' | 'item' | 'npc' | 'player' | 'bloodstain';
+type PinKind =
+  | 'grace'
+  | 'boss'
+  | 'item'
+  | 'npc'
+  | 'dungeon'
+  | 'player'
+  | 'bloodstain';
 
 /** A map pin already resolved to a specific master (`M00`/`M10`) + master pixel. */
 export interface MapPin {
@@ -105,6 +113,8 @@ export interface MapPin {
    * stop (the map shows every named NPC, the questlines come first).
    */
   muted?: boolean | undefined;
+  /** Dungeon only: block id (`m30_05_00_00`), so the popup can open its map. */
+  dungeonMapId?: string | undefined;
 }
 
 const BASE_LAYER = 'base';
@@ -214,18 +224,26 @@ const PIN_COLOR = {
   itemOn: '#145e6b',
   itemOff: '#2a4a52',
   npc: '#453073',
+  dungeon: '#2f5d46',
   default: '#4a423a',
   ringGrace: '#f0cd72',
   ringBoss: '#e6b45c',
   ringItem: '#79d9ea',
   ringNpc: '#bda6f2',
+  ringDungeon: '#9fd6b4',
   ringDefault: '#bfae97',
 } as const;
 
-type PinKindShown = 'grace' | 'boss' | 'item' | 'npc' | 'other';
+type PinKindShown = 'grace' | 'boss' | 'item' | 'npc' | 'dungeon' | 'other';
 
 function pinKindOf(kind: string): PinKindShown {
-  if (kind === 'grace' || kind === 'boss' || kind === 'item' || kind === 'npc')
+  if (
+    kind === 'grace' ||
+    kind === 'boss' ||
+    kind === 'item' ||
+    kind === 'npc' ||
+    kind === 'dungeon'
+  )
     return kind;
   return 'other';
 }
@@ -239,6 +257,7 @@ function categoryColor(kind: string, discovered?: boolean): string {
   if (shape === 'item')
     return discovered === false ? PIN_COLOR.itemOff : PIN_COLOR.itemOn;
   if (shape === 'npc') return PIN_COLOR.npc;
+  if (shape === 'dungeon') return PIN_COLOR.dungeon;
   return PIN_COLOR.default;
 }
 
@@ -295,6 +314,15 @@ const PIN_SHAPE: Record<
       '<path d="M7.4 7.2h9.2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4.4l-2.6 2.4v-2.4H7.4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Z" fill="#fff"/>' +
       '<circle cx="9.9" cy="11.2" r=".95" fill="#453073"/>' +
       '<circle cx="14.1" cy="11.2" r=".95" fill="#453073"/>',
+  },
+  // An archway glyph on a deep-green badge — a dungeon door.
+  dungeon: {
+    size: 26,
+    anchor: [13, 13],
+    radius: 9.6,
+    ring: PIN_COLOR.ringDungeon,
+    glyph:
+      '<path d="M8.2 17.4v-6a3.8 3.8 0 0 1 7.6 0v6h-2.3v-6a1.5 1.5 0 0 0-3 0v6Z" fill="#fff"/>',
   },
   // Anything we don't classify yet — a neutral badge with a dot.
   other: {
@@ -492,6 +520,23 @@ function PinPopupBody({ pin }: { pin: MapPin }) {
                 : 'Placed at the grace this step points at',
             )}
           </p>
+        </>
+      )}
+
+      {pin.kind === 'dungeon' && (
+        <>
+          <p className='opacity-80'>{t('Dungeon entrance')}</p>
+          {pin.area !== undefined && pin.area !== '' && <p>{pin.area}</p>}
+          {pin.dungeonMapId !== undefined && (
+            <Link
+              to='/dungeons/$id'
+              params={{ id: pin.dungeonMapId }}
+              className='inline-flex items-center gap-1 text-[11px] font-medium underline underline-offset-2'
+            >
+              {t('Open dungeon map')}
+              <ExternalLinkIcon className='size-3' />
+            </Link>
+          )}
         </>
       )}
 

@@ -19,6 +19,8 @@ import { Route as AppGracesRouteImport } from './routes/_app/graces'
 import { Route as AppInventoryRouteImport } from './routes/_app/inventory'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppQuestsRouteImport } from './routes/_app/quests'
+import { Route as AppDungeonsIndexRouteImport } from './routes/_app/dungeons/index'
+import { Route as AppDungeonsIdRouteImport } from './routes/_app/dungeons/$id'
 import { Route as AppInventoryIndexRouteImport } from './routes/_app/inventory/index'
 import { Route as AppInventoryCategoryRouteImport } from './routes/_app/inventory/$category'
 
@@ -71,6 +73,16 @@ const AppQuestsRoute = AppQuestsRouteImport.update({
   path: '/quests',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDungeonsIndexRoute = AppDungeonsIndexRouteImport.update({
+  id: '/dungeons/',
+  path: '/dungeons/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDungeonsIdRoute = AppDungeonsIdRouteImport.update({
+  id: '/dungeons/$id',
+  path: '/dungeons/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInventoryIndexRoute = AppInventoryIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -92,7 +104,9 @@ export interface FileRoutesByFullPath {
   '/inventory': typeof AppInventoryRouteWithChildren
   '/overview': typeof AppOverviewRoute
   '/quests': typeof AppQuestsRoute
+  '/dungeons/$id': typeof AppDungeonsIdRoute
   '/inventory/$category': typeof AppInventoryCategoryRoute
+  '/dungeons/': typeof AppDungeonsIndexRoute
   '/inventory/': typeof AppInventoryIndexRoute
 }
 export interface FileRoutesByTo {
@@ -104,7 +118,9 @@ export interface FileRoutesByTo {
   '/overview': typeof AppOverviewRoute
   '/quests': typeof AppQuestsRoute
   '/': typeof AppIndexRoute
+  '/dungeons/$id': typeof AppDungeonsIdRoute
   '/inventory/$category': typeof AppInventoryCategoryRoute
+  '/dungeons': typeof AppDungeonsIndexRoute
   '/inventory': typeof AppInventoryIndexRoute
 }
 export interface FileRoutesById {
@@ -119,7 +135,9 @@ export interface FileRoutesById {
   '/_app/overview': typeof AppOverviewRoute
   '/_app/quests': typeof AppQuestsRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/dungeons/$id': typeof AppDungeonsIdRoute
   '/_app/inventory/$category': typeof AppInventoryCategoryRoute
+  '/_app/dungeons/': typeof AppDungeonsIndexRoute
   '/_app/inventory/': typeof AppInventoryIndexRoute
 }
 export interface FileRouteTypes {
@@ -134,7 +152,9 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/overview'
     | '/quests'
+    | '/dungeons/$id'
     | '/inventory/$category'
+    | '/dungeons/'
     | '/inventory/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -146,7 +166,9 @@ export interface FileRouteTypes {
     | '/overview'
     | '/quests'
     | '/'
+    | '/dungeons/$id'
     | '/inventory/$category'
+    | '/dungeons'
     | '/inventory'
   id:
     | '__root__'
@@ -160,7 +182,9 @@ export interface FileRouteTypes {
     | '/_app/overview'
     | '/_app/quests'
     | '/_app/'
+    | '/_app/dungeons/$id'
     | '/_app/inventory/$category'
+    | '/_app/dungeons/'
     | '/_app/inventory/'
   fileRoutesById: FileRoutesById
 }
@@ -241,6 +265,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuestsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/dungeons/': {
+      id: '/_app/dungeons/'
+      path: '/dungeons'
+      fullPath: '/dungeons/'
+      preLoaderRoute: typeof AppDungeonsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dungeons/$id': {
+      id: '/_app/dungeons/$id'
+      path: '/dungeons/$id'
+      fullPath: '/dungeons/$id'
+      preLoaderRoute: typeof AppDungeonsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/inventory/': {
       id: '/_app/inventory/'
       path: '/'
@@ -281,6 +319,8 @@ interface AppRouteChildren {
   AppOverviewRoute: typeof AppOverviewRoute
   AppQuestsRoute: typeof AppQuestsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppDungeonsIdRoute: typeof AppDungeonsIdRoute
+  AppDungeonsIndexRoute: typeof AppDungeonsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -292,6 +332,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppOverviewRoute: AppOverviewRoute,
   AppQuestsRoute: AppQuestsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppDungeonsIdRoute: AppDungeonsIdRoute,
+  AppDungeonsIndexRoute: AppDungeonsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

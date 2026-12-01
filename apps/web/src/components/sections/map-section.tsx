@@ -38,6 +38,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   BossPinGlyph,
+  DungeonPinGlyph,
   ItemPinGlyph,
   MapPinGlyph,
   NpcPinGlyph,
@@ -63,6 +64,7 @@ import { mapManifestAtom, mapTileIndexAtom } from '@/lib/map-tiles';
 import { useQuestCompass } from '@/lib/quests/use-quest-progress';
 import { npcName } from '@/lib/quests/view-model';
 import { cn } from '@/lib/utils';
+import { DUNGEONS } from '@/lib/vm/dungeons';
 import { eventsDbView } from '@/lib/vm/events';
 import {
   ALL_ITEM_PINS,
@@ -111,12 +113,13 @@ const HIDDEN_MAP_IDS = new Set(['M11']);
 const SHORT_MAP_NAME: Record<string, string> = REALM_LABEL;
 
 /** The toggleable content layers a pin can belong to. */
-type LayerKey = 'graces' | 'bosses' | 'items' | 'npcs';
+type LayerKey = 'graces' | 'bosses' | 'items' | 'npcs' | 'dungeons';
 function pinLayer(category: string): LayerKey {
   const c = Str.toLowerCase(category);
   if (Str.includes('grace')(c)) return 'graces';
   if (Str.includes('boss')(c)) return 'bosses';
   if (Str.includes('npc')(c)) return 'npcs';
+  if (Str.includes('dungeon')(c)) return 'dungeons';
   return 'items';
 }
 
@@ -126,6 +129,7 @@ const KIND_COLOR = {
   boss: '#a02e2e',
   item: '#1c6f7d',
   npc: '#54418a',
+  dungeon: '#2f5d46',
 } as const;
 
 /** Search-result type tag (singular layer name per pin kind). */
@@ -134,6 +138,7 @@ const KIND_LABEL: Record<string, string> = {
   boss: 'Bosses',
   item: 'Items',
   npc: 'NPCs',
+  dungeon: 'Dungeons',
 };
 
 const LAYER_META = [
@@ -141,6 +146,12 @@ const LAYER_META = [
   { key: 'bosses', label: 'Bosses', kind: 'boss', color: KIND_COLOR.boss },
   { key: 'items', label: 'Items', kind: 'item', color: KIND_COLOR.item },
   { key: 'npcs', label: 'NPCs', kind: 'npc', color: KIND_COLOR.npc },
+  {
+    key: 'dungeons',
+    label: 'Dungeon entrances',
+    kind: 'dungeon',
+    color: KIND_COLOR.dungeon,
+  },
 ] as const;
 
 /**
@@ -201,6 +212,10 @@ function PinShape({
     return <ItemPinGlyph filled={filled} className={className} style={style} />;
   if (kind === 'npc')
     return <NpcPinGlyph filled={filled} className={className} style={style} />;
+  if (kind === 'dungeon')
+    return (
+      <DungeonPinGlyph filled={filled} className={className} style={style} />
+    );
   return <MapPinGlyph filled={filled} className={className} style={style} />;
 }
 
@@ -505,6 +520,9 @@ function MapRightRail({
     );
     return on.length === 1 ? (on[0] ?? null) : null;
   })();
+  // How many of the four pin layers are switched on — shown in the "Layers 3/4"
+  // pill so the panel's state is readable without opening it.
+  const layersOnCount = Arr.filter(LAYER_META, ({ key }) => layers[key]).length;
 
   return (
     // Full-height column so the panels can scroll instead of spilling past the
@@ -525,19 +543,33 @@ function MapRightRail({
         >
           <PackageSearchIcon />
         </Button>
-        <Button
-          variant='outline'
-          size='icon'
+        {/* "Layers 4/6" pill — the same always-visible readout the reference
+            tracker puts along its top edge, and it doubles as the panel toggle. */}
+        <button
+          type='button'
           aria-label={
             controlsOpen ? t('Hide map controls') : t('Show map controls')
           }
           aria-expanded={controlsOpen}
           title={t('Map controls')}
-          className={cn('pointer-events-auto', OVERLAY_BUTTON)}
+          className={cn(
+            'pointer-events-auto flex h-8 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 text-[11.5px] shadow-sm transition-colors hover:bg-accent',
+            controlsOpen && 'bg-accent',
+          )}
           onClick={() => setControlsOpen((o) => !o)}
         >
-          <LayersIcon />
-        </Button>
+          <LayersIcon className='size-3.5' />
+          <span>{t('Layers')}</span>
+          <span className='text-muted-foreground tabular-nums'>
+            {layersOnCount}/{LAYER_META.length}
+          </span>
+          <ChevronDownIcon
+            className={cn(
+              'size-3 text-muted-foreground transition-transform',
+              controlsOpen && 'rotate-180',
+            )}
+          />
+        </button>
       </div>
       {nearbyOpen && (
         <NearbyItemsPanel playerPin={playerPin} slotConnected={slotConnected} />
@@ -1228,6 +1260,7 @@ export function MapSection({
     bosses: true,
     items: true,
     npcs: true,
+    dungeons: true,
   });
   // Only show pins that are still "open" (grace not found / boss not defeated /
   // item not owned) — the "what's left" view.
@@ -1311,6 +1344,30 @@ export function MapSection({
       })),
     [],
   );
+  // Every dungeon block that projects onto the overworld, one landmark each —
+  // the "there is a cave here" layer the world map otherwise lacks. Clicking one
+  // opens that block's own map (`/dungeons/$mapId`).
+  const dungeonPins = useMemo<MapPin[]>(
+    () =>
+      Arr.flatMap(DUNGEONS, (d) =>
+        d.entryPx === null
+          ? []
+          : [
+              {
+                kind: 'dungeon' as const,
+                name: d.name,
+                category: 'Dungeon',
+                description: '',
+                area: d.region,
+                master: d.entryPx.master,
+                px: d.entryPx.px,
+                py: d.entryPx.py,
+                dungeonMapId: d.mapId,
+              },
+            ],
+      ),
+    [],
+  );
   // Which item the search box last picked: its pickups get pinned as a batch, so
   // "where does this drop?" is one keystroke away without touching the tables.
   const [searchedItem, setSearchedItem] = useState<ItemSearchEntry | null>(
@@ -1322,12 +1379,19 @@ export function MapSection({
   );
   const pins = useMemo(() => {
     const base = showAllNpcs
-      ? [...selectedPins, ...npcPins, ...otherNpcPins]
-      : [...selectedPins, ...npcPins];
+      ? [...selectedPins, ...npcPins, ...otherNpcPins, ...dungeonPins]
+      : [...selectedPins, ...npcPins, ...dungeonPins];
     return searchedItemPins.length === 0
       ? base
       : [...base, ...searchedItemPins];
-  }, [selectedPins, npcPins, otherNpcPins, showAllNpcs, searchedItemPins]);
+  }, [
+    selectedPins,
+    npcPins,
+    otherNpcPins,
+    dungeonPins,
+    showAllNpcs,
+    searchedItemPins,
+  ]);
   // Every extracted pickup on the active realm — the optional dot backdrop. The
   // projection runs once at module load (`ALL_ITEM_PINS`); here it is only split
   // by realm, so switching maps never drags 13k unrelated dots along.
@@ -1376,6 +1440,7 @@ export function MapSection({
       bosses: 0,
       items: 0,
       npcs: 0,
+      dungeons: 0,
     };
     for (const p of pins) {
       if (realmInScope(p.master, scope) !== p.master) continue;
@@ -1754,6 +1819,7 @@ export function MapSection({
                   bosses: key === 'bosses',
                   items: key === 'items',
                   npcs: key === 'npcs',
+                  dungeons: key === 'dungeons',
                 })
               }
               onShowAllLayers={() =>
@@ -1762,6 +1828,7 @@ export function MapSection({
                   bosses: true,
                   items: true,
                   npcs: true,
+                  dungeons: true,
                 })
               }
               onlyUnfinished={onlyUnfinished}

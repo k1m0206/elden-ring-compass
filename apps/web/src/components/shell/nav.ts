@@ -2,6 +2,7 @@ import type { LinkProps } from '@tanstack/react-router';
 import { Array as Arr } from 'effect';
 import {
   FlameIcon,
+  LandmarkIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
   MapIcon,
@@ -45,6 +46,7 @@ export type NavItem = {
 
 export const NAV: readonly NavItem[] = [
   { to: '/', label: 'Map', icon: MapIcon, exact: true },
+  { to: '/dungeons', label: 'Dungeons', icon: LandmarkIcon },
   { to: '/bosses', label: 'Bosses', icon: SkullIcon },
   {
     to: '/inventory',
@@ -68,6 +70,10 @@ export const SECTION_META: Record<string, { title: string; sub: string }> = {
   '/': {
     title: 'Interactive Map',
     sub: 'Explore the Lands Between — graces, bosses, and everywhere you’ve been.',
+  },
+  '/dungeons': {
+    title: 'Dungeons',
+    sub: 'Every catacomb, cave, tunnel and legacy zone — each drawn in its own frame.',
   },
   '/bosses': {
     title: 'Bosses',

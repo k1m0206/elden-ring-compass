@@ -117,6 +117,28 @@ export function ItemPinGlyph({
   );
 }
 
+/** Dungeon badge — an archway (a dungeon door). */
+export function DungeonPinGlyph({
+  filled = false,
+  className,
+  style,
+}: {
+  filled?: boolean | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+}) {
+  return (
+    <BadgeGlyph
+      filled={filled}
+      className={className}
+      style={style}
+      glyph={
+        <path d='M8.4 17.2v-5.6a3.6 3.6 0 0 1 7.2 0v5.6h-2.2v-5.6a1.4 1.4 0 0 0-2.8 0v5.6Z' />
+      }
+    />
+  );
+}
+
 /** NPC badge — a speech bubble. */
 export function NpcPinGlyph({
   filled = false,
